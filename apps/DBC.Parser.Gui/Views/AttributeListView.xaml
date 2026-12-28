@@ -1,0 +1,41 @@
+<UserControl x:Class="DBC.Parser.Gui.Views.AttributeListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <Grid Margin="0,0,0,10">
+            <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+            <Border Style="{StaticResource CountPill}">
+                <TextBlock Text="{Binding Count, StringFormat={}{0} 项}" Style="{StaticResource CountPillText}" />
+            </Border>
+        </Grid>
+
+        <DataGrid ItemsSource="{Binding Items}"
+                  SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                  MaxHeight="220">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="属性名" Binding="{Binding Name}" Width="220" />
+                <DataGridTextColumn Header="值" Binding="{Binding Value}" Width="*" />
+                <DataGridCheckBoxColumn Header="带引号" Binding="{Binding IsQuoted}" Width="80" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <Border Background="#F8FAFC" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                CornerRadius="9" Padding="10">
+            <WrapPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,10,6" VerticalAlignment="Center">
+                    <TextBlock Text="属性名" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox Width="160" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" MinHeight="32" Margin="0" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,10,6" VerticalAlignment="Center">
+                    <TextBlock Text="值" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox MinWidth="150" Text="{Binding NewValue, UpdateSourceTrigger=PropertyChanged}" MinHeight="32" Margin="0" />
+                </StackPanel>
+                <CheckBox Content="带引号" IsChecked="{Binding NewIsQuoted}" Margin="0,0,10,6" VerticalAlignment="Center" />
+                <Button Content="添加" Style="{StaticResource PrimaryButton}"
+                        Padding="12,6" Margin="0,0,8,6" Command="{Binding AddCommand}" />
+                <Button Content="删除选中" Style="{StaticResource GhostButton}"
+                        Margin="0,0,0,6" Command="{Binding RemoveCommand}" />
+            </WrapPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

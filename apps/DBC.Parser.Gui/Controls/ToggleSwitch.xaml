@@ -1,0 +1,37 @@
+<UserControl x:Class="DBC.Parser.Gui.Controls.ToggleSwitch"
+             x:Name="Root"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ToggleButton x:Name="Switch"
+                  IsChecked="{Binding IsChecked, ElementName=Root, Mode=TwoWay}"
+                  Content="{Binding Label, ElementName=Root}"
+                  Cursor="Hand"
+                  FocusVisualStyle="{x:Null}">
+        <ToggleButton.Template>
+            <ControlTemplate TargetType="ToggleButton">
+                <StackPanel Orientation="Horizontal" Background="Transparent">
+                    <Grid Width="38" Height="20" VerticalAlignment="Center">
+                        <Border x:Name="Track" CornerRadius="10" Background="#CBD5E1" />
+                        <Ellipse x:Name="Knob" Width="14" Height="14" Fill="White"
+                                 HorizontalAlignment="Left" Margin="3,0,0,0" />
+                        <Border BorderBrush="#40607F8C" BorderThickness="0" CornerRadius="10" />
+                    </Grid>
+                    <ContentPresenter Margin="9,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsChecked" Value="True">
+                        <Setter TargetName="Track" Property="Background" Value="{StaticResource BrandBrush}" />
+                        <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                        <Setter TargetName="Knob" Property="Margin" Value="0,0,3,0" />
+                    </Trigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Track" Property="Opacity" Value="0.88" />
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Opacity" Value="0.45" />
+                    </Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </ToggleButton.Template>
+    </ToggleButton>
+</UserControl>
