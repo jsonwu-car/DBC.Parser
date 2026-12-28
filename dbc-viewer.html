@@ -1,0 +1,3719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DBC Studio · Viewer</title>
+<style>
+:root {
+  --brand: #2F6FED;
+  --brand-dark: #1D4ED8;
+  --brand-soft: #E9F1FF;
+  --accent: #0EA5A4;
+  --ink: #0B1F33;
+  --muted: #667085;
+  --subtle: #98A6B8;
+  --line: #E3E9F2;
+  --line-soft: #EEF2F7;
+  --surface: #FFFFFF;
+  --page: #F2F5FA;
+  --hover: #F1F5FB;
+  --success: #16A34A;
+  --warning: #D97706;
+  --danger: #DC2626;
+  --navy: #0B1220;
+  --sidebar: #0F172A;
+  --sidebar-muted: #8294AB;
+  --mono: "Cascadia Code", "Consolas", "SFMono-Regular", "Menlo", monospace;
+  --sans: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--page);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button, input, select, textarea { font-family: inherit; }
+button { cursor: pointer; }
+button:focus-visible { outline: 2px solid #60A5FA; outline-offset: 2px; }
+::selection { background: rgba(47, 111, 237, .18); }
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #A8B8CC; border: 2px solid transparent; background-clip: padding-box; }
+
+#app { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ============================== Top bar ============================== */
+.topbar {
+  height: 58px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 0 18px;
+  color: #DCE5F2;
+  background: linear-gradient(95deg, #0B1220 0%, #0C192C 52%, #10233C 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  position: relative;
+  z-index: 20;
+}
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, .25), transparent);
+  pointer-events: none;
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-mark {
+  width: 36px; height: 36px;
+  flex: none;
+  border-radius: 10px;
+  display: grid; place-items: center;
+  font-size: 10px; font-weight: 800; letter-spacing: .4px; color: #fff;
+  background: linear-gradient(135deg, #38BDF8 0%, #2563EB 100%);
+  box-shadow: 0 8px 20px -6px rgba(37, 99, 235, .7), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.brand-copy { line-height: 1.15; white-space: nowrap; }
+.brand-name { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 650; letter-spacing: .2px; color: #F1F5FB; }
+.brand-badge {
+  font-size: 9px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+  padding: 2px 6px; border-radius: 5px;
+  color: #7DD3FC; background: rgba(56, 189, 248, .13);
+  border: 1px solid rgba(56, 189, 248, .25);
+}
+.brand-sub { margin-top: 2px; font-size: 9px; letter-spacing: .9px; color: #7488A3; text-transform: uppercase; }
+.doc-pill {
+  display: flex; align-items: center; gap: 7px;
+  height: 30px; padding: 0 10px; margin-left: 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(255, 255, 255, .09);
+  white-space: nowrap;
+  max-width: 300px;
+}
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: #34D399; box-shadow: 0 0 0 3px rgba(52, 211, 153, .13); flex: none; }
+.status-dot.dirty { background: #FBBF24; box-shadow: 0 0 0 3px rgba(251, 191, 36, .14); }
+.doc-name { font-size: 12px; font-weight: 550; color: #DCE5F2; overflow: hidden; text-overflow: ellipsis; }
+.doc-state { font-size: 10px; color: #8CA0B9; border-left: 1px solid rgba(255, 255, 255, .12); padding-left: 7px; }
+.doc-state.dirty { color: #FBBF24; }
+.topbar-right { display: flex; align-items: center; gap: 8px; flex: none; }
+.doc-meta { font-size: 10.5px; color: #7488A3; margin-right: 8px; white-space: nowrap; }
+.btn {
+  height: 32px; padding: 0 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid transparent; border-radius: 8px;
+  font-size: 12px; font-weight: 550; line-height: 1;
+  white-space: nowrap;
+  transition: background .15s ease, border-color .15s ease, box-shadow .15s ease, transform .08s ease, opacity .15s ease;
+}
+.btn:active { transform: translateY(1px); }
+.btn svg { width: 14px; height: 14px; flex: none; }
+.btn-sm { height: 28px; padding: 0 9px; font-size: 11.5px; border-radius: 7px; }
+.btn-sm svg { width: 13px; height: 13px; }
+.btn-primary {
+  color: #fff;
+  background: linear-gradient(135deg, #3B7BF5 0%, #1D4ED8 100%);
+  box-shadow: 0 6px 14px -6px rgba(37, 99, 235, .75), inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+.btn-primary:hover { filter: brightness(1.06); }
+.btn-ghost-dark {
+  color: #DCE5F2; background: rgba(255, 255, 255, .06);
+  border-color: rgba(255, 255, 255, .13);
+}
+.btn-ghost-dark:hover { background: rgba(255, 255, 255, .11); }
+.btn-soft { color: #475569; background: #F8FAFC; border-color: var(--line); }
+.btn-soft:hover { background: var(--hover); border-color: #D3DDEC; }
+.btn-primary-soft { color: var(--brand-dark); background: var(--brand-soft); border-color: #CDE0FF; }
+.btn-primary-soft:hover { background: #DCE9FF; }
+.btn-danger-soft { color: var(--danger); background: #FEF2F2; border-color: #FECACA; }
+.btn-danger-soft:hover { background: #FEE7E7; }
+.btn:disabled { opacity: .42; cursor: not-allowed; transform: none; }
+.icon-btn {
+  width: 28px; height: 28px; flex: none;
+  display: inline-grid; place-items: center;
+  border: 1px solid transparent; border-radius: 7px;
+  color: #7C8BA1; background: transparent;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.icon-btn svg { width: 14px; height: 14px; }
+.icon-btn:hover { color: #334155; background: #F1F5FB; }
+.icon-btn.danger:hover { color: var(--danger); background: #FEF2F2; border-color: #FECACA; }
+.icon-btn-dark {
+  width: 32px; height: 32px; flex: none; display: inline-grid; place-items: center;
+  color: #A9BBD0; background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .10); border-radius: 8px;
+  transition: background .15s ease, color .15s ease;
+}
+.icon-btn-dark svg { width: 15px; height: 15px; }
+.icon-btn-dark:hover { background: rgba(255, 255, 255, .11); color: #fff; }
+
+/* ============================== Shell ============================== */
+.shell {
+  flex: 1; min-height: 0;
+  display: grid;
+  grid-template-columns: 282px minmax(0, 1fr);
+}
+.sidebar {
+  min-height: 0;
+  display: flex; flex-direction: column;
+  background:
+    radial-gradient(120% 55% at 0% 0%, rgba(56, 189, 248, .07), transparent 55%),
+    var(--sidebar);
+  border-right: 1px solid #1D2A3D;
+  color: #DCE5F2;
+}
+.side-head { padding: 17px 16px 10px; flex: none; }
+.eyebrow {
+  font-size: 9px; font-weight: 700; letter-spacing: 1.25px;
+  text-transform: uppercase; color: #6F839E;
+}
+.eyebrow.brand { color: var(--brand); letter-spacing: 1.4px; }
+.side-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.side-title-row h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: .2px; color: #EEF4FC; }
+.side-title-actions { display: flex; align-items: center; gap: 6px; }
+.side-add-btn {
+  width: 25px; height: 25px; flex: none; display: inline-grid; place-items: center;
+  color: #9CB0C7; background: #17263D; border: 1px solid #2A3D5A; border-radius: 7px;
+  transition: background .14s ease, color .14s ease, border-color .14s ease;
+}
+.side-add-btn svg { width: 12px; height: 12px; }
+.side-add-btn:hover { color: #fff; background: var(--brand-dark); border-color: #3B82F6; }
+.pill-dark {
+  font-size: 10px; font-weight: 600; color: #9CB0C7;
+  background: #17263D; border: 1px solid #22344F;
+  padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+}
+.search-box {
+  position: relative; display: flex; align-items: center;
+  margin-top: 12px; height: 34px;
+  background: #111C2E; border: 1px solid #22324A; border-radius: 9px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.search-box:focus-within { border-color: #4C82F0; box-shadow: 0 0 0 3px rgba(47, 111, 237, .17); }
+.search-box > svg { width: 14px; height: 14px; color: #6F839E; margin: 0 7px 0 10px; flex: none; }
+.search-box input {
+  flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent;
+  color: #E2EAF5; font-size: 12px;
+}
+.search-box input::placeholder { color: #5E718A; }
+.search-clear {
+  width: 24px; height: 24px; margin-right: 4px; border: 0; background: transparent;
+  color: #7488A3; display: grid; place-items: center; border-radius: 6px;
+}
+.search-clear:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.search-clear svg { width: 12px; height: 12px; }
+
+.msg-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 10px 8px; display: flex; flex-direction: column; gap: 4px; }
+.msg-list::-webkit-scrollbar-thumb { background: #273956; border: 2px solid transparent; background-clip: padding-box; }
+.msg-item {
+  width: 100%; flex: none;
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 9px 9px 10px;
+  border: 1px solid transparent; border-radius: 10px;
+  background: transparent; color: inherit; text-align: left;
+  transition: background .14s ease, border-color .14s ease;
+}
+.msg-item:hover { background: #15243B; }
+.msg-item.active {
+  background: linear-gradient(90deg, rgba(47, 111, 237, .28) 0%, rgba(47, 111, 237, .08) 100%);
+  border-color: rgba(86, 139, 255, .34);
+}
+.msg-accent { width: 3px; height: 28px; border-radius: 3px; flex: none; box-shadow: 0 0 10px -2px currentColor; }
+.msg-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.msg-name { font-size: 12.5px; font-weight: 600; color: #DCE5F2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg-item.active .msg-name { color: #FFFFFF; }
+.msg-meta { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: #8294AB; white-space: nowrap; overflow: hidden; }
+.msg-meta code { font-family: var(--mono); font-size: 10px; color: #7DD3FC; letter-spacing: -.1px; }
+.msg-meta i { font-style: normal; color: #3E536F; }
+.msg-count {
+  flex: none; min-width: 24px; height: 22px; padding: 0 6px;
+  display: grid; place-items: center;
+  font-family: var(--mono); font-size: 10.5px; color: #8EA2BC;
+  background: #16243A; border: 1px solid #22344F; border-radius: 7px;
+}
+.msg-item.active .msg-count { color: #BFDBFE; background: rgba(37, 99, 235, .28); border-color: rgba(96, 165, 250, .35); }
+.msg-empty { padding: 26px 10px; text-align: center; font-size: 11.5px; line-height: 1.7; color: #7488A3; }
+.side-footer { flex: none; padding: 12px 16px 14px; border-top: 1px solid #1D2A3D; background: rgba(8, 14, 26, .26); }
+.db-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 9px; }
+.db-grid > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.db-grid span { font-size: 9.5px; color: #6F839E; white-space: nowrap; }
+.db-grid strong { font-size: 12.5px; font-weight: 600; color: #DCE5F2; font-family: var(--mono); white-space: nowrap; }
+
+/* ============================== Main ============================== */
+.main {
+  min-width: 0; min-height: 0;
+  display: flex; flex-direction: column;
+  padding: 15px 20px 14px;
+  background:
+    radial-gradient(80% 45% at 100% 0%, rgba(47, 111, 237, .055), transparent 60%),
+    var(--page);
+  overflow: hidden;
+}
+.workspace-head {
+  flex: none;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 18px;
+  margin-bottom: 12px;
+  min-height: 62px;
+}
+.head-copy { min-width: 0; }
+.head-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 3px; }
+.head-title-row h1 {
+  margin: 0; font-size: 23px; line-height: 1.2; font-weight: 650; letter-spacing: -.35px; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 430px;
+}
+.id-badge {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 650; color: var(--brand-dark);
+  background: var(--brand-soft); border: 1px solid #CFE0FF; padding: 3px 7px; border-radius: 6px;
+  white-space: nowrap;
+}
+.tag-pill {
+  font-size: 10.5px; color: #475569; background: #fff; border: 1px solid var(--line);
+  padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+}
+.tag-pill.warn { color: #B45309; background: #FFFBEB; border-color: #FDE68A; }
+.head-sub { margin: 5px 0 0; font-size: 11.5px; color: #758397; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 620px; }
+.head-sub .sep { color: #C4CEDC; margin: 0 5px; }
+.head-sub strong { color: #475569; font-weight: 600; }
+
+.tabs {
+  flex: none;
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 4px;
+  background: #E9EEF6; border: 1px solid #DFE7F2; border-radius: 11px;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, .03);
+}
+.tab {
+  height: 31px; padding: 0 11px;
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 0; border-radius: 8px;
+  background: transparent; color: #56657A;
+  font-size: 11.5px; font-weight: 550; white-space: nowrap;
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.tab svg { width: 14px; height: 14px; opacity: .8; }
+.tab:hover { color: #1E3A5F; background: rgba(255, 255, 255, .5); }
+.tab.active { color: var(--brand-dark); background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .10), 0 0 0 1px rgba(227, 233, 242, .9); font-weight: 650; }
+.tab.active svg { opacity: 1; }
+.tab-badge {
+  min-width: 17px; height: 16px; padding: 0 4px; border-radius: 5px;
+  display: inline-grid; place-items: center;
+  font-family: var(--mono); font-size: 9px; font-weight: 600;
+  color: #64748B; background: #DDE6F2;
+}
+.tab.active .tab-badge { color: var(--brand-dark); background: var(--brand-soft); }
+
+.tab-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
+.tab-body-inner { min-height: 100%; }
+
+/* ============================== Cards & generic ============================== */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .025), 0 14px 34px -28px rgba(15, 23, 42, .32);
+  padding: 15px 17px;
+}
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+.card-head > div:first-child { min-width: 0; }
+.card-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card-title-row h3 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: -.1px; color: var(--ink); }
+.card-sub { margin: 4px 0 0; font-size: 11.5px; line-height: 1.45; color: #7A879A; }
+.head-actions { flex: none; display: flex; align-items: center; gap: 7px; }
+.count-badge {
+  height: 20px; min-width: 22px; padding: 0 6px; border-radius: 6px;
+  display: inline-grid; place-items: center;
+  font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  color: #475569; background: #F1F5F9; border: 1px solid #E5EBF3;
+}
+.soft-badge {
+  font-family: var(--mono); font-size: 9.5px; font-weight: 600; color: #64748B;
+  background: #F8FAFC; border: 1px solid var(--line); padding: 2px 6px; border-radius: 5px;
+}
+.muted { color: var(--subtle); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field > span { display: flex; align-items: baseline; gap: 5px; font-size: 11px; font-weight: 500; color: #516074; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.field > span em { font-style: normal; font-family: var(--mono); font-size: 9.5px; font-weight: 400; color: #98A6B8; letter-spacing: -.1px; }
+.field > span em.right { margin-left: auto; }
+.input {
+  width: 100%; height: 34px; padding: 0 10px;
+  color: var(--ink); background: #FBFCFE;
+  border: 1px solid #DCE4EF; border-radius: 8px;
+  font-size: 12.5px; outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.input::placeholder { color: #A6B2C2; }
+.input:hover { border-color: #C8D4E4; }
+.input:focus { border-color: #4A80EE; background: #fff; box-shadow: 0 0 0 3px rgba(47, 111, 237, .12); }
+.input.mono { font-family: var(--mono); font-size: 12px; letter-spacing: -.1px; }
+.input.small { height: 30px; font-size: 12px; border-radius: 7px; }
+.input.subtle { background: transparent; border-color: transparent; padding-left: 4px; color: #64748B; font-size: 12px; }
+.input.subtle:hover { background: #F8FAFC; border-color: #E7EDF5; padding-left: 8px; }
+.input.subtle:focus { padding-left: 10px; background: #fff; border-color: #4A80EE; }
+select.input {
+  appearance: none; -webkit-appearance: none;
+  padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237A879A' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center;
+  cursor: pointer;
+}
+textarea.input { height: auto; min-height: 58px; padding: 8px 10px; line-height: 1.55; resize: vertical; }
+.input-suffix, .input-affix { position: relative; }
+.input-suffix .input { padding-right: 40px; }
+.input-suffix .suffix { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 10px; color: #98A6B8; pointer-events: none; font-family: var(--mono); }
+.input-affix .input { padding-right: 44px; }
+.input-affix .affix { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: 10px; color: #98A6B8; pointer-events: none; background: #F1F5FB; padding: 1px 4px; border-radius: 4px; }
+
+.form-grid { display: grid; gap: 11px; }
+.form-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.form-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+
+.empty-state {
+  min-height: 420px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 40px 24px;
+}
+.empty-icon {
+  width: 56px; height: 56px; display: grid; place-items: center; border-radius: 16px;
+  color: var(--brand); background: var(--brand-soft); border: 1px solid #D5E4FF; margin-bottom: 14px;
+}
+.empty-icon svg { width: 25px; height: 25px; }
+.empty-state h3 { margin: 0; font-size: 16px; font-weight: 650; color: var(--ink); }
+.empty-state p { margin: 7px 0 16px; max-width: 390px; font-size: 12px; line-height: 1.65; color: #7A879A; }
+.empty-mini { padding: 14px 8px; text-align: center; font-size: 11px; line-height: 1.6; color: #98A6B8; border: 1px dashed #DCE4EF; border-radius: 9px; background: #FBFCFE; }
+
+/* ============================== Workspace tab ============================== */
+.workspace-grid { display: grid; grid-template-columns: minmax(0, 1fr) 354px; gap: 14px; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.msg-form { grid-template-columns: 1.28fr 1fr .7fr 1fr; }
+.msg-lower { grid-template-columns: 1.15fr 1fr; margin-top: 11px; align-items: start; }
+.meta-fields { display: grid; grid-template-columns: .9fr 1.1fr; gap: 9px; align-items: start; }
+.tx-chips { min-height: 34px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.tx-chip { font-size: 10px; color: #475569; background: #F1F5FB; border: 1px solid #E3E9F2; padding: 2px 6px; border-radius: 5px; white-space: nowrap; }
+.tx-empty { font-size: 11px; color: #A0ADBD; }
+
+.sig-table-wrap { margin: 0 -5px -4px; padding: 0 5px 4px; overflow: auto; max-height: 424px; }
+.sig-table { width: 100%; min-width: 680px; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.sig-table th {
+  position: sticky; top: 0; z-index: 2;
+  padding: 8px 8px; text-align: left;
+  font-size: 10px; font-weight: 650; color: #7A879A; letter-spacing: .2px; white-space: nowrap;
+  background: #F8FAFC; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.sig-table th:first-child { border-left: 1px solid var(--line); border-radius: 8px 0 0 8px; padding-left: 11px; }
+.sig-table th:last-child { border-right: 1px solid var(--line); border-radius: 0 8px 8px 0; padding-right: 11px; }
+.sig-table th.c-name { width: 27%; }
+.sig-table th.c-start { width: 8%; }
+.sig-table th.c-len { width: 7%; }
+.sig-table th.c-endian { width: 13%; }
+.sig-table th.c-scale { width: 14%; }
+.sig-table th.c-range { width: 14%; }
+.sig-table th.c-unit { width: 8%; }
+.sig-table th.c-mux { width: 9%; }
+.sig-table td {
+  padding: 8px 8px; vertical-align: middle;
+  font-size: 11.5px; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border-bottom: 1px solid var(--line-soft);
+}
+.sig-table td:first-child { padding-left: 11px; }
+.sig-table tbody tr { cursor: pointer; transition: background .12s ease; }
+.sig-table tbody tr:hover td { background: #F8FAFF; }
+.sig-table tbody tr.selected td { background: #EDF4FF; }
+.sig-table tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
+.sig-table tbody tr.selected td { border-bottom-color: #DCE8FB; }
+.sig-name-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sig-dot { width: 9px; height: 9px; flex: none; border-radius: 3px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .8), 0 0 0 3px rgba(15, 23, 42, .06); }
+.sig-dot.lg { width: 11px; height: 11px; border-radius: 4px; }
+.sig-name-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sig-name { font-size: 12px; font-weight: 600; color: #172B45; overflow: hidden; text-overflow: ellipsis; }
+.sig-sub { font-size: 10px; color: #8B98AA; overflow: hidden; text-overflow: ellipsis; }
+.sig-sub.conflict { color: #C2410C; }
+.endian-chip { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 5px; font-size: 9.5px; font-weight: 600; letter-spacing: -.1px; }
+.endian-chip.intel { color: #1D4ED8; background: #EAF2FF; border: 1px solid #D5E4FF; }
+.endian-chip.motorola { color: #7C3AED; background: #F3EBFF; border: 1px solid #E4D6FF; }
+.mux-chip { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 5px; font-family: var(--mono); font-size: 9.5px; font-weight: 650; }
+.mux-chip.m { color: #B45309; background: #FFF4E5; border: 1px solid #FDE0B8; }
+.mux-chip.mx { color: #0F766E; background: #E9FAF7; border: 1px solid #BEEBE4; }
+.range-cell { font-size: 10.5px; color: #475569; }
+
+/* Inspector */
+.inspector {
+  padding: 0;
+  position: sticky; top: 0;
+  max-height: calc(100vh - 190px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.inspector-head {
+  position: sticky; top: 0; z-index: 4;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  padding: 14px 15px 11px;
+  background: rgba(255, 255, 255, .96);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 14px 14px 0 0;
+}
+.inspector-title { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-width: 0; }
+.inspector-title h3 { margin: 0; font-size: 14.5px; font-weight: 650; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inspector-body { padding: 12px 15px 17px; }
+.sec-head {
+  display: flex; align-items: center; gap: 7px;
+  margin: 14px 0 9px; padding-top: 12px;
+  border-top: 1px dashed #E5EBF3;
+  font-size: 11px; font-weight: 700; color: #334155; letter-spacing: .1px;
+}
+.sec-head:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.sec-head em { margin-left: auto; font-style: normal; font-family: var(--mono); font-size: 9px; font-weight: 400; color: #9AA8B9; letter-spacing: -.1px; }
+.sec-head .sec-add {
+  margin-left: auto; border: 0; background: transparent; padding: 0;
+  color: var(--brand); font-size: 10.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 3px;
+}
+.sec-head .sec-add:hover { color: var(--brand-dark); }
+.sec-head .sec-add svg { width: 11px; height: 11px; }
+.sec-head .sec-add + em, .sec-head em + .sec-add { margin-left: 0; }
+.inspector .field + .field, .inspector .form-2 + .field, .inspector .field + .form-2, .inspector .form-2 + .form-2 { margin-top: 9px; }
+.segmented {
+  display: flex; gap: 2px; padding: 3px;
+  background: #F1F5F9; border: 1px solid #E7EDF5; border-radius: 8px;
+}
+.segmented button {
+  flex: 1; height: 26px; min-width: 0; padding: 0 5px;
+  border: 0; border-radius: 6px; background: transparent;
+  font-size: 10.5px; font-weight: 550; color: #64748B; white-space: nowrap;
+  transition: background .13s ease, color .13s ease, box-shadow .13s ease;
+}
+.segmented button:hover { color: #334155; }
+.segmented button.active { color: var(--brand-dark); background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .12), 0 0 0 1px rgba(220, 228, 239, .75); font-weight: 650; }
+.formula-box {
+  margin-top: 9px; padding: 7px 9px;
+  background: #F8FAFC; border: 1px dashed #DCE4EF; border-radius: 8px;
+  font-family: var(--mono); font-size: 10px; line-height: 1.55; color: #7A879A;
+  overflow-wrap: anywhere;
+}
+.formula-box b { color: var(--brand-dark); font-weight: 600; }
+.chip-cloud { display: flex; flex-wrap: wrap; gap: 5px; }
+.node-toggle {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 25px; padding: 0 8px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: #FBFCFE; color: #6B7A8F;
+  font-size: 10px; font-weight: 500; white-space: nowrap;
+  transition: all .13s ease;
+}
+.node-toggle:hover { border-color: #C6D6EC; color: #334155; }
+.node-toggle.active { color: var(--brand-dark); background: var(--brand-soft); border-color: #BDD5FF; font-weight: 600; }
+.node-toggle i { width: 5px; height: 5px; border-radius: 50%; background: #CBD5E1; }
+.node-toggle.active i { background: var(--brand); }
+.node-toggle.extra { border-style: dashed; }
+.val-list { display: flex; flex-direction: column; gap: 5px; }
+.val-row { display: grid; grid-template-columns: 74px minmax(0, 1fr) 26px; gap: 5px; align-items: center; }
+.val-row .input { height: 29px; font-size: 11.5px; border-radius: 7px; }
+.val-row .icon-btn { width: 26px; height: 26px; }
+.val-empty { padding: 8px 10px; border: 1px dashed #DCE4EF; border-radius: 8px; font-size: 10.5px; color: #98A6B8; background: #FBFCFE; }
+.inspector textarea.input { min-height: 54px; font-size: 11.5px; }
+
+/* ============================== Matrix tab ============================== */
+.matrix-grid { display: grid; grid-template-columns: minmax(0, 1fr) 334px; gap: 14px; align-items: start; }
+.matrix-card { padding-bottom: 14px; }
+.status-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 21px; padding: 0 7px; border-radius: 6px;
+  font-size: 9.5px; font-weight: 650; white-space: nowrap;
+}
+.status-pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.status-pill.ok { color: #15803D; background: #F0FDF4; border: 1px solid #BBF7D0; }
+.status-pill.warn { color: #B45309; background: #FFFBEB; border: 1px solid #FDE68A; }
+.status-pill.danger { color: #B91C1C; background: #FEF2F2; border: 1px solid #FECACA; }
+.matrix-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.legend-inline { display: flex; align-items: center; gap: 10px; font-size: 10.5px; color: #7A879A; }
+.legend-inline b { color: #334155; font-weight: 600; }
+.occupancy { display: flex; align-items: center; gap: 8px; font-size: 10.5px; color: #7A879A; white-space: nowrap; }
+.occupancy strong { font-family: var(--mono); font-size: 10.5px; color: #334155; font-weight: 600; }
+.occ-bar { width: 112px; height: 6px; background: #E9EEF6; border-radius: 999px; overflow: hidden; }
+.occ-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38BDF8, #2F6FED 60%, #0EA5A4); transition: width .2s ease; }
+.occ-bar.warn i { background: linear-gradient(90deg, #FBBF24, #EA580C); }
+.matrix-stage {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 354px; padding: 22px 14px;
+  border: 1px solid #DFE7F2; border-radius: 12px;
+  background-color: #F9FBFE;
+  background-image: radial-gradient(#D8E2EF 1px, transparent 1px);
+  background-size: 16px 16px;
+  overflow: auto;
+}
+.bit-matrix { --cw: 48px; --ch: 38px; --lw: 38px; --hh: 26px; flex: none; user-select: none; -webkit-user-select: none; }
+.bm-head { display: flex; height: var(--hh); align-items: center; margin-bottom: 5px; }
+.bm-corner { width: var(--lw); flex: none; font-family: var(--mono); font-size: 9px; font-weight: 600; color: #7A879A; letter-spacing: .3px; }
+.bm-bits { display: grid; grid-template-columns: repeat(8, var(--cw)); flex: none; }
+.bm-bits span { text-align: center; font-family: var(--mono); font-size: 10.5px; font-weight: 600; color: #475569; }
+.bm-content { display: flex; }
+.bm-labels { width: var(--lw); flex: none; display: flex; flex-direction: column; }
+.bm-labels span {
+  height: var(--ch); display: flex; align-items: center;
+  font-family: var(--mono); font-size: 11px; font-weight: 550; color: #475569;
+}
+.bm-body { position: relative; flex: none; border-radius: 4px; }
+.bm-row { display: grid; grid-template-columns: repeat(8, var(--cw)); height: var(--ch); }
+.bm-cell {
+  margin: 3px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 9.5px; color: #9CABBD;
+  background: #F8FAFC; border: 1px solid #E2E9F2;
+  pointer-events: none;
+}
+.bm-row:nth-child(even) .bm-cell { background: #F3F7FB; }
+.bm-seg {
+  position: absolute; z-index: 2;
+  display: flex; align-items: center; justify-content: center;
+  border: 1.3px solid var(--seg-border, #64748B); border-radius: 7px;
+  background: var(--seg-bg, #EEF2F7); color: var(--seg-color, #334155);
+  cursor: grab; overflow: hidden;
+  box-shadow: 0 1px 1px rgba(15, 23, 42, .05), inset 0 1px 0 rgba(255, 255, 255, .45);
+  transition: box-shadow .12s ease, filter .12s ease;
+  touch-action: none;
+}
+.bm-seg:hover { filter: brightness(.985); box-shadow: 0 3px 8px -3px rgba(15, 23, 42, .25), inset 0 1px 0 rgba(255, 255, 255, .45); z-index: 3; }
+.bm-seg.selected { z-index: 6; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2563EB, 0 7px 14px -4px rgba(37, 99, 235, .35); }
+.bm-seg.conflict {
+  border-color: #DC2626 !important;
+  background-image: repeating-linear-gradient(135deg, rgba(220, 38, 38, .16) 0 5px, rgba(220, 38, 38, 0) 5px 10px);
+}
+.bm-seg.selected.conflict { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #DC2626, 0 7px 14px -4px rgba(220, 38, 38, .3); }
+.bm-seg:active { cursor: grabbing; }
+.bm-seg-label { width: 100%; padding: 0 4px; text-align: center; font-size: 10px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; letter-spacing: -.1px; }
+.bm-seg.crosstalk .bm-seg-label::after { content: " ⇄"; opacity: .55; font-weight: 400; }
+.matrix-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.legend-title { font-size: 10px; font-weight: 650; color: #7A879A; margin-right: 2px; }
+.legend-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 25px; padding: 0 8px;
+  border: 1px solid var(--line); border-radius: 7px;
+  background: #FBFCFE; color: #56657A;
+  font-size: 10px; font-weight: 500; white-space: nowrap;
+  transition: all .12s ease;
+}
+.legend-chip:hover { border-color: #C6D6EC; background: #fff; color: #334155; }
+.legend-chip.active { color: var(--brand-dark); background: var(--brand-soft); border-color: #BCD4FF; font-weight: 650; }
+.legend-chip i { width: 8px; height: 8px; border-radius: 2.5px; flex: none; }
+.legend-chip .lg-start { font-family: var(--mono); font-size: 9px; color: #93A2B5; }
+.legend-chip.active .lg-start { color: #5B8DEF; }
+.legend-chip.conflict { border-color: #FCA5A5; }
+
+.matrix-panel { padding: 0; overflow: hidden; }
+.matrix-panel .inspector-head { position: static; }
+.panel-body { padding: 13px 15px 16px; }
+.stepper-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.stepper-row > span { font-size: 11.5px; color: #516074; font-weight: 500; white-space: nowrap; }
+.stepper-row > span em { font-style: normal; font-family: var(--mono); font-size: 9.5px; color: #98A6B8; margin-left: 4px; }
+.stepper {
+  display: grid; grid-template-columns: 30px 68px 30px; height: 33px; flex: none;
+  border: 1px solid #DCE4EF; border-radius: 8px; overflow: hidden; background: #FBFCFE;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.stepper:focus-within { border-color: #4A80EE; box-shadow: 0 0 0 3px rgba(47, 111, 237, .12); }
+.stepper button { border: 0; background: #F6F8FC; color: #475569; font-size: 15px; line-height: 1; display: grid; place-items: center; transition: background .12s ease, color .12s ease; }
+.stepper button:hover:not(:disabled) { background: #EAF2FF; color: var(--brand-dark); }
+.stepper button:disabled { color: #CBD5E1; cursor: not-allowed; }
+.stepper input { width: 100%; border: 0; outline: 0; text-align: center; background: #fff; font-family: var(--mono); font-size: 12.5px; font-weight: 650; color: var(--ink); border-left: 1px solid #E7EDF5; border-right: 1px solid #E7EDF5; -moz-appearance: textfield; }
+.stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-top: 11px; }
+.quick-grid .btn { width: 100%; }
+.panel-divider { height: 1px; background: var(--line-soft); margin: 14px -15px 13px; }
+.panel-sec-title { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; font-size: 11px; font-weight: 700; color: #334155; }
+.panel-sec-title em { font-style: normal; font-family: var(--mono); font-size: 9px; font-weight: 400; color: #9AA8B9; }
+.hint-box {
+  display: flex; gap: 8px; margin-top: 11px; padding: 8px 10px;
+  background: #F8FAFC; border: 1px solid var(--line); border-radius: 9px;
+  font-size: 10.5px; line-height: 1.55; color: #6B7A8F;
+}
+.hint-box svg { width: 14px; height: 14px; flex: none; margin-top: 1px; color: var(--brand); }
+.hint-box kbd { font-family: var(--mono); font-size: 9.5px; padding: 1px 4px; border: 1px solid #DCE4EF; border-bottom-width: 2px; border-radius: 4px; background: #fff; color: #475569; }
+.status-box { padding: 8px 10px; border-radius: 9px; font-size: 10.8px; line-height: 1.55; border: 1px solid; }
+.status-box.ok { color: #166534; background: #F0FDF4; border-color: #BBF7D0; }
+.status-box.warn { color: #9A3412; background: #FFF7ED; border-color: #FED7AA; }
+.status-box.danger { color: #991B1B; background: #FEF2F2; border-color: #FECACA; }
+.status-box b { font-weight: 650; }
+.status-box ul { margin: 4px 0 0; padding: 0 0 0 15px; }
+.status-box li + li { margin-top: 2px; }
+.occ-card { padding: 10px 11px; background: #F8FAFC; border: 1px solid var(--line); border-radius: 10px; }
+.occ-top { display: flex; align-items: baseline; gap: 7px; margin-bottom: 7px; }
+.occ-top strong { font-family: var(--mono); font-size: 22px; line-height: 1; font-weight: 650; color: var(--ink); letter-spacing: -.5px; }
+.occ-top span { font-size: 10px; color: #8B98AA; }
+.occ-top em { margin-left: auto; font-style: normal; font-family: var(--mono); font-size: 10px; color: #64748B; }
+.occ-card .occ-bar { width: 100%; height: 6px; margin-bottom: 10px; }
+.occ-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.occ-stats > div { display: flex; flex-direction: column; gap: 2px; }
+.occ-stats span { font-size: 9.5px; color: #8B98AA; }
+.occ-stats strong { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: #334155; }
+
+/* ============================== Dictionary tab ============================== */
+.dict-grid { display: grid; grid-template-columns: 1.07fr .93fr; gap: 14px; align-items: start; }
+.dict-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.node-list { display: flex; flex-direction: column; gap: 4px; margin: 0 -4px; }
+.node-row { display: flex; align-items: flex-start; gap: 9px; padding: 5px 4px; border-radius: 9px; transition: background .12s ease; }
+.node-row:hover { background: #F8FAFF; }
+.node-avatar {
+  width: 30px; height: 30px; flex: none; margin-top: 2px;
+  display: grid; place-items: center;
+  font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: -.2px;
+  border: 1px solid; border-radius: 8px;
+}
+.node-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.node-fields .input { height: 30px; }
+.node-fields .input:first-child { font-family: var(--mono); font-size: 11.5px; font-weight: 600; }
+.node-row .icon-btn { margin-top: 3px; }
+.table-block { border: 1px solid var(--line); border-radius: 11px; padding: 10px 11px; background: #FBFCFE; }
+.table-block + .table-block { margin-top: 9px; }
+.table-block-head { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
+.table-block-head .input { height: 29px; flex: 1; font-family: var(--mono); font-size: 11.5px; font-weight: 600; background: transparent; border-color: transparent; padding-left: 5px; }
+.table-block-head .input:hover { background: #fff; border-color: #E3E9F2; }
+.table-block-head .input:focus { background: #fff; border-color: #4A80EE; }
+.vt-rows { display: flex; flex-direction: column; gap: 4px; }
+.vt-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) 26px; gap: 5px; align-items: center; }
+.vt-row .input { height: 28px; font-size: 11.5px; border-radius: 7px; background: #fff; }
+.vt-row .icon-btn { width: 26px; height: 26px; }
+.vt-add { margin-top: 7px; }
+.table-empty { font-size: 11px; color: #98A6B8; padding: 4px 2px; }
+.env-list { display: flex; flex-direction: column; gap: 8px; }
+.env-block { border: 1px solid var(--line); border-radius: 11px; padding: 9px 10px; background: #FBFCFE; }
+.env-head { display: flex; align-items: center; gap: 6px; }
+.env-head .input:first-child { flex: 1; height: 30px; font-family: var(--mono); font-size: 11.5px; font-weight: 600; background: transparent; border-color: transparent; padding-left: 5px; }
+.env-head .input:first-child:hover { background: #fff; border-color: #E3E9F2; }
+.env-head select.input { width: 78px; height: 29px; font-size: 11px; background-color: #fff; }
+.env-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 7px; }
+.env-grid .field > span { font-size: 9.5px; }
+.env-grid .input { height: 28px; font-size: 11px; padding: 0 6px; background: #fff; border-radius: 6px; }
+.env-comment { margin-top: 6px; }
+.env-comment .input { height: 28px; font-size: 11px; background: #fff; border-radius: 6px; }
+.group-list { display: flex; flex-direction: column; gap: 8px; }
+.group-block { border: 1px solid var(--line); border-radius: 11px; padding: 9px 10px; background: #FBFCFE; }
+.group-head { display: flex; align-items: center; gap: 6px; }
+.group-head .input.gname { flex: 1; height: 30px; font-family: var(--mono); font-size: 11.5px; font-weight: 600; background: transparent; border-color: transparent; padding-left: 5px; }
+.group-head .input.gname:hover { background: #fff; border-color: #E3E9F2; }
+.group-head select.input { width: 132px; height: 29px; font-size: 11px; background-color: #fff; }
+.group-head .input.greps { width: 54px; height: 29px; font-size: 11px; text-align: center; background: #fff; }
+.group-signals { margin-top: 6px; }
+.group-signals .input { height: 29px; font-size: 11px; background: #fff; font-family: var(--mono); }
+.attr-def-list { display: flex; flex-direction: column; gap: 5px; }
+.attr-def { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 9px; border-radius: 8px; background: #F8FAFC; border: 1px solid var(--line-soft); }
+.attr-def-name { font-family: var(--mono); font-size: 10.5px; font-weight: 600; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.attr-def-type { font-size: 9.5px; color: #8B98AA; white-space: nowrap; text-align: right; }
+.attr-def-type b { color: #64748B; font-weight: 600; }
+
+/* ============================== Source tab ============================== */
+.source-grid { display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 14px; align-items: start; }
+.source-card { padding: 15px 17px 14px; min-width: 0; }
+.code-shell { border-radius: 11px; overflow: hidden; border: 1px solid #1B2A42; background: #0B1220; box-shadow: 0 14px 30px -20px rgba(11, 18, 32, .55); }
+.code-top { height: 35px; display: flex; align-items: center; gap: 9px; padding: 0 12px; background: #0F1A2E; border-bottom: 1px solid #1C2B44; }
+.code-dots { display: inline-flex; gap: 5px; margin-right: 2px; }
+.code-dots i { width: 8px; height: 8px; border-radius: 50%; display: block; }
+.code-dots i:nth-child(1) { background: #F87171; }
+.code-dots i:nth-child(2) { background: #FBBF24; }
+.code-dots i:nth-child(3) { background: #34D399; }
+.code-file { font-family: var(--mono); font-size: 10.5px; color: #9CB0C7; }
+.code-meta { margin-left: auto; font-size: 9.5px; color: #5F7692; white-space: nowrap; }
+.code-scroll { max-height: calc(100vh - 310px); min-height: 300px; overflow: auto; padding: 10px 0 12px; }
+.code-scroll::-webkit-scrollbar-thumb { background: #2B3F5D; border: 2px solid transparent; background-clip: padding-box; }
+.code-lines { display: inline-block; min-width: 100%; }
+.code-line { display: flex; min-height: 20px; font-family: var(--mono); font-size: 11px; line-height: 1.68; }
+.code-line:hover { background: rgba(255, 255, 255, .035); }
+.code-line .ln { flex: none; width: 46px; padding-right: 13px; text-align: right; color: #3E5471; user-select: none; }
+.code-line .lc { white-space: pre; color: #A9BBD0; padding-right: 24px; }
+.tok-key { color: #7DD3FC; font-weight: 550; }
+.tok-str { color: #FCD34D; }
+.tok-num { color: #C4B5FD; }
+.source-side { padding: 15px 15px 16px; }
+.source-side h3 { margin: 0 0 4px; font-size: 13.5px; font-weight: 650; color: var(--ink); }
+.source-side .card-sub { margin-bottom: 12px; }
+.summary-list { display: flex; flex-direction: column; }
+.summary-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #E7EDF5; font-size: 11.5px; }
+.summary-row span { color: #7A879A; }
+.summary-row strong { color: #1E293B; font-weight: 600; font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+.check-title { margin: 14px 0 7px; font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #8B98AA; }
+.check-list { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.check-list li { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #56657A; }
+.check-list svg { width: 12px; height: 12px; color: var(--success); flex: none; }
+.source-side .btn { width: 100%; }
+.source-note { margin: 11px 0 0; font-size: 10px; line-height: 1.6; color: #98A6B8; }
+
+/* ============================== Toast & drop overlay ============================== */
+#toast {
+  position: fixed; right: 20px; bottom: 20px; z-index: 300;
+  pointer-events: none;
+  opacity: 0; transform: translateY(10px) scale(.98);
+  transition: opacity .18s ease, transform .18s ease;
+}
+#toast.show { opacity: 1; transform: none; }
+.toast-inner {
+  display: flex; align-items: center; gap: 9px;
+  max-width: 430px; padding: 10px 14px 10px 12px;
+  background: #0B1220; color: #E2EAF5;
+  border: 1px solid rgba(255, 255, 255, .11); border-radius: 10px;
+  box-shadow: 0 18px 42px -10px rgba(11, 18, 32, .55);
+  font-size: 12px; line-height: 1.45;
+}
+.toast-inner svg { width: 15px; height: 15px; flex: none; }
+.toast-inner.success svg { color: #34D399; }
+.toast-inner.error svg { color: #F87171; }
+.toast-inner.info svg { color: #60A5FA; }
+
+.drop-overlay {
+  position: fixed; inset: 0; z-index: 400;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(8, 15, 28, .66); backdrop-filter: blur(4px);
+}
+body.file-drag .drop-overlay { display: flex; }
+.drop-card {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 42px 64px; border: 2px dashed rgba(96, 165, 250, .7); border-radius: 20px;
+  background: rgba(15, 23, 42, .82); color: #E2EAF5; text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+}
+.drop-card svg { width: 34px; height: 34px; color: #60A5FA; }
+.drop-card strong { font-size: 16px; font-weight: 600; }
+.drop-card span { font-size: 11.5px; color: #9CB0C7; }
+
+/* ============================== Responsive ============================== */
+@media (max-width: 1240px) {
+  .shell { grid-template-columns: 252px minmax(0, 1fr); }
+  .workspace-grid { grid-template-columns: minmax(0, 1fr) 336px; }
+  .matrix-grid { grid-template-columns: minmax(0, 1fr) 318px; }
+  .source-grid { grid-template-columns: minmax(0, 1fr) 250px; }
+  .main { padding-left: 16px; padding-right: 16px; }
+  .doc-meta { display: none; }
+  .head-sub { max-width: 430px; }
+}
+@media (max-width: 1080px) {
+  body { overflow: auto; }
+  #app { height: auto; min-height: 100vh; }
+  .shell { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .workspace-grid, .matrix-grid, .source-grid, .dict-grid { grid-template-columns: 1fr; }
+  .inspector { position: static; max-height: none; }
+  .workspace-head { align-items: flex-start; flex-direction: column; }
+  .tab-body { overflow: visible; }
+  .code-scroll { max-height: 560px; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="drop-overlay" id="dropOverlay">
+  <div class="drop-card">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+    <strong>释放以导入 DBC 文件</strong>
+    <span>支持标准 .dbc 文本文件，导入后将替换当前工作区内容</span>
+  </div>
+</div>
+<input type="file" id="fileInput" accept=".dbc,.txt,text/plain" style="display:none">
+<script>
+(function () {
+'use strict';
+
+/* ==========================================================================
+   Icons & constants
+   ========================================================================== */
+const ICON = {
+  upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
+  download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M4 17v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/></svg>',
+  refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3"/><path d="M20 20v-4h-4"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+  workspace: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M9 9v11"/></svg>',
+  matrix: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>',
+  network: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M12 7.3V11M11 12.3 6.4 16M13 12.3l4.6 3.7"/></svg>',
+  code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.4 4.4L19 6.8"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".9" fill="currentColor" stroke="none"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 20h18L12 4Z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".8" fill="currentColor" stroke="none"/></svg>',
+  sparkles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7L12 3Z"/><path d="m18.5 14 .9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1ZM5 14l.7 1.8 1.8.7-1.8.7L5 19l-.7-1.8-1.8-.7 1.8-.7L5 14Z"/></svg>',
+  target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
+  move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>',
+  chip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>'
+};
+
+const SIGNAL_COLORS = ['#2563EB', '#0EA5A4', '#F59E0B', '#8B5CF6', '#EC4899', '#10B981', '#EF4444', '#6366F1', '#14B8A6', '#F97316', '#06B6D4', '#A855F7', '#22C55E', '#E11D48', '#64748B', '#3B82F6'];
+const NODE_COLORS = ['#38BDF8', '#A78BFA', '#34D399', '#FBBF24', '#FB7185', '#2DD4BF', '#60A5FA'];
+const NS_SYMBOLS = ['NS_DESC_', 'CM_', 'BA_DEF_', 'BA_', 'VAL_', 'CAT_DEF_', 'CAT_', 'FILTER', 'BA_DEF_DEF_', 'EV_DATA_', 'ENVVAR_DATA_', 'SGTYPE_', 'SGTYPE_VAL_', 'BA_DEF_SGTYPE_', 'BA_SGTYPE_', 'SIG_TYPE_REF_', 'VAL_TABLE_', 'SIG_GROUP_', 'SIG_VALTYPE_', 'SIGTYPE_VALTYPE_', 'BO_TX_BU_', 'BA_DEF_REL_', 'BA_REL_', 'BA_DEF_DEF_REL_', 'BU_SG_REL_', 'BU_EV_REL_', 'BU_BO_REL_', 'SG_MUL_VAL_'];
+const DEFAULT_ATTR_DEFS = [
+  { name: 'BusType', objectType: 'Network', valueType: 'STRING', defaultValue: 'CAN' },
+  { name: 'GenMsgCycleTime', objectType: 'Message', valueType: 'INT', min: 0, max: 10000, defaultValue: '0' },
+  { name: 'DisplayFormat', objectType: 'Signal', valueType: 'ENUM', enumValues: ['Dec', 'Hex', 'Bin'], defaultValue: 'Dec' }
+];
+const RESET_TAB_KEYS = ['tabbody', 'inspector', 'sigtable', 'matrix', 'code', 'dict'];
+
+/* ==========================================================================
+   Utilities
+   ========================================================================== */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+function escAttr(value) { return esc(value); }
+function fmtNum(value) {
+  if (value === null || value === undefined || value === '') return '—';
+  const n = Number(value);
+  if (!Number.isFinite(n)) return String(value);
+  if (Object.is(n, -0)) return '0';
+  return String(n);
+}
+function fmtNumFixed(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '0';
+  if (Number.isInteger(n)) return String(n);
+  return String(n);
+}
+function formatId(id) {
+  const n = (Number(id) >>> 0);
+  return '0x' + n.toString(16).toUpperCase().padStart(3, '0');
+}
+function parseIdInput(raw) {
+  const s = String(raw ?? '').trim();
+  if (/^0[xX][0-9a-fA-F]+$/.test(s)) return parseInt(s, 16) >>> 0;
+  if (/^\d+$/.test(s)) return (Number(s) >>> 0);
+  return null;
+}
+function sanitizeIdent(raw) {
+  let value = String(raw ?? '').trim().replace(/\s+/g, '_').replace(/[^A-Za-z0-9_]/g, '_').replace(/_+/g, '_');
+  if (!value) return '';
+  if (/^\d/.test(value)) value = '_' + value;
+  return value;
+}
+function clampInt(value, min, max, fallback = min) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.trunc(n)));
+}
+function initials(name) {
+  const clean = String(name || '?').replace(/[^A-Za-z0-9_]/g, '');
+  const parts = clean.split('_').filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return clean.slice(0, 2).toUpperCase() || '?';
+}
+function nodeColor(index) { return NODE_COLORS[((index % NODE_COLORS.length) + NODE_COLORS.length) % NODE_COLORS.length]; }
+function nodeColorByName(doc, name) {
+  const idx = doc.nodes.findIndex(n => n.name === name);
+  return idx >= 0 ? nodeColor(idx) : '#64748B';
+}
+function hexToRgb(hex) {
+  let h = String(hex || '#64748B').replace('#', '');
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  const n = parseInt(h, 16);
+  if (!Number.isFinite(n)) return { r: 100, g: 116, b: 139 };
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+function blendWithWhite(hex, whiteness) {
+  const { r, g, b } = hexToRgb(hex);
+  const w = Math.max(0, Math.min(1, whiteness));
+  return `rgb(${Math.round(r + (255 - r) * w)}, ${Math.round(g + (255 - g) * w)}, ${Math.round(b + (255 - b) * w)})`;
+}
+function shadeColor(hex, factor) {
+  const { r, g, b } = hexToRgb(hex);
+  const f = Math.max(0, factor);
+  return `rgb(${Math.round(r * f)}, ${Math.round(g * f)}, ${Math.round(b * f)})`;
+}
+function hexToRgba(hex, alpha) {
+  const { r, g, b } = hexToRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+function decodeDbcString(raw) {
+  return String(raw ?? '').replace(/\\(["\\nrt])/g, (_, ch) => ch === 'n' ? '\n' : ch === 'r' ? '\r' : ch === 't' ? '\t' : ch);
+}
+function encodeDbcString(raw) {
+  return String(raw ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+function plural(n, unit) { return `${n} ${unit}`; }
+
+/* ==========================================================================
+   Model helpers
+   ========================================================================== */
+function mkSig(name, startBit, length, opts = {}) {
+  const { desc, ...rest } = opts;
+  return {
+    name,
+    startBit,
+    length,
+    byteOrder: 'intel',
+    signed: false,
+    factor: 1,
+    offset: 0,
+    min: 0,
+    max: 0,
+    unit: '',
+    comment: '',
+    multiplex: 'none',
+    muxValue: 0,
+    valueType: 'integer',
+    receivers: [],
+    valueDescriptions: desc ? desc.map(([value, label]) => ({ value: Number(value), label: String(label) })) : [],
+    attrs: {},
+    ...rest
+  };
+}
+function mkMsg(id, name, dlc, sender, comment, cycle, signals, transmitters = []) {
+  return {
+    id,
+    name,
+    dlc,
+    sender,
+    comment,
+    transmitters: transmitters.slice(),
+    attrs: cycle === null || cycle === undefined ? {} : { GenMsgCycleTime: String(cycle) },
+    signals
+  };
+}
+
+function createDemoDoc() {
+  const B = 'intel';
+  const M = 'motorola';
+
+  const engine = mkMsg(256, 'EngineStatus', 8, 'ECU_Engine', 'Periodic engine status frame.', 100, [
+    mkSig('EngineSpeed', 0, 16, { factor: 0.25, min: 0, max: 8000, unit: 'rpm', receivers: ['ECU_Gateway', 'Tester'], comment: '发动机转速，曲轴位置传感器采集。' }),
+    mkSig('EngineTemp', 16, 8, { signed: true, offset: -40, min: -40, max: 215, unit: 'degC', receivers: ['ECU_Gateway'], comment: '冷却液温度，偏移 -40 °C。', desc: [[0, 'Cold'], [70, 'Warm'], [120, 'Hot']] }),
+    mkSig('MuxId', 24, 8, { multiplex: 'mux', min: 0, max: 255, receivers: ['ECU_Gateway'], comment: '多路复用选择器：1 = 机油压力，2 = 节气门。', desc: [[1, 'OilPressure'], [2, 'ThrottlePosition']] }),
+    mkSig('OilPressure', 32, 16, { multiplex: 'muxed', muxValue: 1, factor: 0.1, min: 0, max: 1000, unit: 'kPa', receivers: ['ECU_Gateway'], comment: '机油压力（Mux = 1）。' }),
+    mkSig('ThrottlePos', 32, 8, { multiplex: 'muxed', muxValue: 2, factor: 0.4, min: 0, max: 100, unit: '%', receivers: ['ECU_Gateway'], comment: '节气门开度（Mux = 2），与 OilPressure 复用。' }),
+    mkSig('CoolantFlow', 48, 8, { multiplex: 'muxed', muxValue: 1, factor: 0.1, min: 0, max: 25.5, unit: 'L/min', receivers: ['ECU_Gateway'] }),
+    mkSig('EngineLoad', 56, 8, { factor: 0.392, min: 0, max: 100, unit: '%', receivers: ['ECU_Gateway'] })
+  ], ['ECU_Engine', 'Tester']);
+
+  const gateway = mkMsg(512, 'GatewayStatus', 8, 'ECU_Gateway', 'Gateway status backup frame.', 200, [
+    mkSig('Counter', 0, 8, { min: 0, max: 255, receivers: ['ECU_Engine'], comment: '滚动计数器，每帧递增。' }),
+    mkSig('Voltage', 8, 32, { min: 0, max: 20, unit: 'V', valueType: 'float', receivers: ['ECU_Engine'], comment: '蓄电池供电电压，浮点值。' }),
+    mkSig('GatewayTemp', 40, 8, { signed: true, offset: -40, min: -40, max: 215, unit: 'degC', receivers: ['ECU_Engine'] }),
+    mkSig('WakeReason', 48, 4, { min: 0, max: 15, receivers: ['ECU_Engine'], desc: [[0, 'Sleep'], [1, 'CAN Bus'], [2, 'LIN Bus'], [3, 'KL15']] }),
+    mkSig('BusLoad', 52, 12, { factor: 0.1, min: 0, max: 100, unit: '%', receivers: ['Tester'], comment: 'CAN 总线负载率。' })
+  ], ['ECU_Gateway']);
+
+  const body = mkMsg(768, 'BodyControl', 6, 'ECU_Body', '车门、灯光与雨刮状态反馈。', 50, [
+    mkSig('DoorLockState', 0, 2, { min: 0, max: 3, receivers: ['ECU_Gateway', 'Tester'], desc: [[0, 'Unlocked'], [1, 'Locked'], [2, 'Error']] }),
+    mkSig('DriverDoorOpen', 2, 1, { min: 0, max: 1, receivers: ['ECU_Gateway'] }),
+    mkSig('PassengerDoorOpen', 3, 1, { min: 0, max: 1, receivers: ['ECU_Gateway'] }),
+    mkSig('TrunkOpen', 4, 1, { min: 0, max: 1, receivers: ['ECU_Gateway'] }),
+    mkSig('HeadLamp', 8, 2, { min: 0, max: 3, receivers: ['ECU_Gateway'], desc: [[0, 'Off'], [1, 'Position'], [2, 'Low Beam'], [3, 'High Beam']] }),
+    mkSig('TurnSignal', 10, 2, { min: 0, max: 3, receivers: ['ECU_Gateway'], desc: [[0, 'Off'], [1, 'Left'], [2, 'Right'], [3, 'Hazard']] }),
+    mkSig('WiperSpeed', 12, 4, { min: 0, max: 15, receivers: ['ECU_Gateway'] }),
+    mkSig('AmbientLight', 16, 8, { min: 0, max: 255, unit: 'lx', receivers: ['ECU_Gateway'], comment: '环境光强度。' }),
+    mkSig('WindowPosition', 24, 8, { factor: 0.392, min: 0, max: 100, unit: '%', receivers: ['Tester'] }),
+    mkSig('MirrorHeating', 32, 1, { min: 0, max: 1, receivers: ['ECU_Gateway'] }),
+    mkSig('SeatHeaterLevel', 36, 2, { min: 0, max: 3, receivers: ['ECU_Gateway'], desc: [[0, 'Off'], [1, 'Low'], [2, 'High'], [3, 'Auto']] })
+  ], ['ECU_Body']);
+
+  const battery = mkMsg(1024, 'BatteryStatus', 8, 'ECU_Battery', '动力电池包实时状态。', 500, [
+    mkSig('BatteryVoltage', 0, 12, { factor: 0.01, min: 0, max: 60, unit: 'V', receivers: ['ECU_Gateway'], comment: '电池包总电压。' }),
+    mkSig('BatteryCurrent', 12, 16, { signed: true, factor: 0.05, offset: -1000, min: -1000, max: 1000, unit: 'A', receivers: ['ECU_Gateway'], comment: '正值为放电，负值为充电。' }),
+    mkSig('SOC', 28, 8, { factor: 0.4, min: 0, max: 100, unit: '%', receivers: ['ECU_Gateway'], desc: [[0, 'Empty'], [125, 'Low'], [250, 'Full']] }),
+    mkSig('SOH', 36, 8, { factor: 0.4, min: 0, max: 100, unit: '%', receivers: ['ECU_Gateway'], desc: [[0, 'End of Life'], [200, 'Good'], [250, 'New']] }),
+    mkSig('PackTemp', 44, 8, { signed: true, offset: -40, min: -40, max: 215, unit: 'degC', receivers: ['ECU_Gateway'] }),
+    mkSig('IsolationResistance', 52, 12, { min: 0, max: 4095, unit: 'kΩ', receivers: ['Tester'], comment: '高压系统绝缘电阻。' })
+  ], ['ECU_Battery']);
+
+  const adas = mkMsg(1280, 'ADASStatus', 8, 'ECU_ADAS', '前向毫米波雷达与摄像头融合目标状态。', 20, [
+    mkSig('ObjectDistance', 0, 16, { factor: 0.05, min: 0, max: 3276.75, unit: 'm', receivers: ['ECU_Gateway', 'Tester'] }),
+    mkSig('RelativeSpeed', 16, 16, { signed: true, factor: 0.01, min: -327.68, max: 327.67, unit: 'm/s', receivers: ['ECU_Gateway'] }),
+    mkSig('TTC', 32, 12, { factor: 0.05, min: 0, max: 204.75, unit: 's', receivers: ['ECU_Gateway'], comment: '碰撞时间 Time-To-Collision。' }),
+    mkSig('LaneOffset', 44, 8, { signed: true, factor: 0.02, min: -2.56, max: 2.54, unit: 'm', receivers: ['ECU_Gateway'] }),
+    mkSig('ACCState', 52, 2, { min: 0, max: 3, receivers: ['ECU_Gateway'], desc: [[0, 'Off'], [1, 'Standby'], [2, 'Active'], [3, 'Fault']] }),
+    mkSig('AEBState', 54, 2, { min: 0, max: 3, receivers: ['Tester'], desc: [[0, 'Ready'], [1, 'Warning'], [2, 'Braking'], [3, 'Fault']] }),
+    mkSig('ObjectCount', 56, 4, { min: 0, max: 15, receivers: ['ECU_Gateway'] }),
+    mkSig('SensorStatus', 60, 4, { min: 0, max: 15, receivers: ['ECU_Gateway'], desc: [[0, 'OK'], [1, 'Degraded'], [2, 'Blocked'], [3, 'Fault']] })
+  ], ['ECU_ADAS']);
+
+  const thermal = mkMsg(1536, 'ThermalStatus', 4, 'ECU_Battery', '电池热管理回路状态。', 1000, [
+    mkSig('CoolantTemp', 0, 8, { signed: true, offset: -40, min: -40, max: 215, unit: 'degC', receivers: ['ECU_Gateway'] }),
+    mkSig('PumpDuty', 8, 8, { factor: 0.4, min: 0, max: 100, unit: '%', receivers: ['ECU_Gateway'] }),
+    mkSig('FanSpeed', 16, 12, { min: 0, max: 4095, unit: 'rpm', receivers: ['ECU_Gateway'] }),
+    mkSig('HeaterPower', 28, 4, { factor: 0.5, min: 0, max: 7.5, unit: 'kW', receivers: ['ECU_Gateway'] })
+  ], ['ECU_Battery']);
+
+  const chassis = mkMsg(1552, 'ChassisStatus', 8, 'ECU_ADAS', '线控转向与车身姿态（Motorola 大端示例）。', 10, [
+    mkSig('SteeringAngle', 7, 16, { byteOrder: M, signed: true, factor: 0.1, min: -780, max: 780, unit: 'deg', receivers: ['ECU_Gateway'], comment: '方向盘转角，Motorola 大端 sawtooth 布局。' }),
+    mkSig('SteeringTorque', 23, 12, { byteOrder: M, factor: 0.01, min: 0, max: 40.95, unit: 'Nm', receivers: ['ECU_Gateway'] }),
+    mkSig('YawRate', 39, 16, { byteOrder: M, signed: true, factor: 0.01, min: -327.68, max: 327.67, unit: 'deg/s', receivers: ['ECU_Gateway'] }),
+    mkSig('LateralAccel', 55, 12, { byteOrder: M, signed: true, factor: 0.01, min: -20.48, max: 20.47, unit: 'g', receivers: ['ECU_Gateway'] }),
+    mkSig('BrakePressure', 59, 4, { byteOrder: M, factor: 0.1, min: 0, max: 1.5, unit: 'MPa', receivers: ['ECU_Gateway'] })
+  ], ['ECU_ADAS']);
+
+  const diag = mkMsg(2024, 'DiagnosticResponse', 8, 'ECU_Gateway', 'UDS 诊断响应帧（ISO-TP 单帧 / 多帧）。', 0, [
+    mkSig('PCI', 0, 8, { min: 0, max: 255, receivers: ['Tester'], comment: 'ISO-TP 协议控制信息。' }),
+    mkSig('SID', 8, 8, { min: 0, max: 255, receivers: ['Tester'], desc: [[98, 'Read Data By Id'], [127, 'Negative Response']] }),
+    mkSig('DID', 16, 16, { min: 0, max: 65535, receivers: ['Tester'] }),
+    mkSig('DataByte', 32, 32, { min: 0, max: 4294967295, receivers: ['Tester'] })
+  ], ['ECU_Gateway']);
+
+  return finalizeDoc({
+    version: '1.0',
+    comment: 'Sample DBC used by the DBCParser demo',
+    bitTiming: { baudrate: 500000, btr1: 1, btr2: 2 },
+    nodes: [
+      { name: 'ECU_Engine', comment: '发动机控制单元 · Powertrain' },
+      { name: 'ECU_Gateway', comment: '中央网关 · 转发整车 CAN 帧' },
+      { name: 'ECU_Body', comment: '车身控制模块 · Body Control' },
+      { name: 'ECU_Battery', comment: '电池管理系统 · BMS' },
+      { name: 'ECU_ADAS', comment: '智能驾驶域控制器 · ADAS' },
+      { name: 'Tester', comment: '诊断测试仪' }
+    ],
+    valueTables: [
+      { name: 'OnOff', values: [{ value: 0, label: 'Off' }, { value: 1, label: 'On' }, { value: 2, label: 'Error' }] },
+      { name: 'LampMode', values: [{ value: 0, label: 'Off' }, { value: 1, label: 'Position' }, { value: 2, label: 'LowBeam' }, { value: 3, label: 'HighBeam' }] },
+      { name: 'GearPosition', values: [{ value: 0, label: 'Park' }, { value: 1, label: 'Reverse' }, { value: 2, label: 'Neutral' }, { value: 3, label: 'Drive' }] }
+    ],
+    messages: [engine, gateway, body, battery, adas, thermal, chassis, diag],
+    envVariables: [
+      { name: 'AmbientTemp', type: 'integer', min: -40, max: 125, unit: 'degC', initial: 20, index: 0, access: 'DUMMY_NODE_VECTOR3', nodes: ['ECU_Gateway'], comment: '车外环境温度输入。', attrs: {} },
+      { name: 'CabinTemp', type: 'float', min: -40, max: 85, unit: 'degC', initial: 22.5, index: 1, access: 'DUMMY_NODE_VECTOR3', nodes: ['ECU_Body', 'ECU_Gateway'], comment: '座舱温度设定值。', attrs: {} }
+    ],
+    signalGroups: [
+      { messageId: 256, name: 'Powertrain', repetitions: 1, signals: ['EngineSpeed', 'EngineTemp'] },
+      { messageId: 1024, name: 'BatteryCore', repetitions: 2, signals: ['BatteryVoltage', 'BatteryCurrent', 'SOC'] }
+    ],
+    attributeDefs: deepClone(DEFAULT_ATTR_DEFS),
+    networkAttrs: [{ name: 'BusType', value: 'CAN' }],
+    unknown: []
+  });
+}
+
+function finalizeDoc(doc, { recolor = true } = {}) {
+  doc.version = doc.version || '1.0';
+  doc.comment = doc.comment ?? null;
+  doc.bitTiming = doc.bitTiming || { baudrate: 500000, btr1: 1, btr2: 2 };
+  doc.nodes = (doc.nodes || []).map(n => typeof n === 'string' ? { name: n, comment: '', attrs: {} } : { attrs: {}, comment: '', ...n });
+  doc.valueTables = (doc.valueTables || []).map(t => ({
+    name: t.name || 'ValueTable',
+    values: (t.values || []).map(v => ({ value: Number(v.value) || 0, label: String(v.label ?? '') }))
+  }));
+  doc.messages = (doc.messages || []).map(m => {
+    m.id = Number(m.id) >>> 0;
+    m.dlc = clampInt(m.dlc, 0, 64, 8);
+    m.sender = m.sender || 'Vector__XXX';
+    m.comment = m.comment ?? '';
+    m.attrs = m.attrs || {};
+    m.transmitters = (m.transmitters || []).filter(Boolean);
+    m.signals = (m.signals || []).map(s => {
+      const sig = { ...mkSig(s.name || 'Signal'), ...s };
+      sig.name = s.name || 'Signal';
+      sig.startBit = Math.max(0, Math.trunc(Number(sig.startBit) || 0));
+      sig.length = Math.max(0, Math.trunc(Number(sig.length) || 0));
+      sig.byteOrder = sig.byteOrder === 'motorola' || sig.byteOrder === 0 ? 'motorola' : 'intel';
+      sig.multiplex = ['mux', 'muxed'].includes(sig.multiplex) ? sig.multiplex : 'none';
+      sig.muxValue = Math.trunc(Number(sig.muxValue) || 0);
+      sig.valueType = ['integer', 'float', 'double'].includes(sig.valueType) ? sig.valueType : 'integer';
+      sig.receivers = [...new Set((sig.receivers || []).filter(r => r && r !== 'Vector__XXX'))];
+      sig.valueDescriptions = (sig.valueDescriptions || []).map(v => ({ value: Math.trunc(Number(v.value) || 0), label: String(v.label ?? '') }));
+      sig.attrs = sig.attrs || {};
+      return sig;
+    });
+    return m;
+  });
+  doc.envVariables = (doc.envVariables || []).map((ev, index) => ({
+    name: ev.name || 'EnvVar',
+    type: ev.type === 'float' || ev.type === 1 ? 'float' : 'integer',
+    min: Number(ev.min) || 0,
+    max: Number(ev.max) || 0,
+    unit: ev.unit || '',
+    initial: Number(ev.initial) || 0,
+    index: ev.index ?? index,
+    access: ev.access || 'DUMMY_NODE_VECTOR3',
+    nodes: (ev.nodes || []).filter(Boolean),
+    comment: ev.comment ?? '',
+    attrs: ev.attrs || {}
+  }));
+  doc.signalGroups = (doc.signalGroups || []).map(g => ({
+    messageId: Number(g.messageId) >>> 0,
+    name: g.name || 'Group',
+    repetitions: Math.trunc(Number(g.repetitions ?? g.reps ?? 0) || 0),
+    signals: (g.signals || []).filter(Boolean)
+  }));
+  doc.attributeDefs = (doc.attributeDefs || []).map(d => ({ ...d, enumValues: d.enumValues ? d.enumValues.slice() : undefined }));
+  doc.networkAttrs = (doc.networkAttrs || []).map(a => ({ name: a.name, value: String(a.value ?? '') }));
+  doc.unknown = doc.unknown || [];
+  ensureStandardDefs(doc);
+  if (recolor) {
+    let colorIndex = 0;
+    doc.messages.forEach(m => m.signals.forEach(s => { s.color = SIGNAL_COLORS[colorIndex % SIGNAL_COLORS.length]; colorIndex++; }));
+  } else {
+    let colorIndex = 0;
+    doc.messages.forEach(m => m.signals.forEach(s => { if (!s.color) s.color = SIGNAL_COLORS[colorIndex % SIGNAL_COLORS.length]; colorIndex++; }));
+  }
+  return doc;
+}
+
+function ensureStandardDefs(doc) {
+  DEFAULT_ATTR_DEFS.forEach(std => {
+    if (!doc.attributeDefs.some(d => String(d.name).toLowerCase() === std.name.toLowerCase())) {
+      doc.attributeDefs.push({ ...std, enumValues: std.enumValues ? std.enumValues.slice() : undefined });
+    }
+  });
+  doc.attributeDefs.forEach(def => {
+    def.objectType = def.objectType || 'Network';
+    def.valueType = String(def.valueType || 'STRING').toUpperCase();
+    if (def.defaultValue === undefined) def.defaultValue = null;
+  });
+  if (!doc.networkAttrs.some(a => String(a.name).toLowerCase() === 'bustype')) {
+    doc.networkAttrs.unshift({ name: 'BusType', value: 'CAN' });
+  }
+}
+
+function findMessage(doc, id) { return doc.messages.find(m => Number(m.id) === Number(id)) || null; }
+function findSignal(msg, name) { return msg ? (msg.signals.find(s => s.name === name) || null) : null; }
+function findAttrDef(doc, name) { return doc.attributeDefs.find(d => String(d.name).toLowerCase() === String(name).toLowerCase()) || null; }
+
+/* ==========================================================================
+   Bit layout helpers
+   ========================================================================== */
+function signalBits(sig) {
+  const out = [];
+  const length = Math.max(0, Math.min(64, Math.trunc(Number(sig.length) || 0)));
+  const start = Math.trunc(Number(sig.startBit) || 0);
+  if (sig.byteOrder === 'motorola') {
+    let bit = start;
+    for (let i = 0; i < length; i++) {
+      out.push(bit);
+      bit = (bit % 8 === 0) ? bit + 15 : bit - 1;
+    }
+  } else {
+    for (let i = 0; i < length; i++) out.push(start + i);
+  }
+  return out;
+}
+function bitsInRange(sig, startOverride, lengthOverride) {
+  const total = (sig.__totalBits ?? 64);
+  const test = { ...sig, startBit: startOverride ?? sig.startBit, length: lengthOverride ?? sig.length };
+  const bits = signalBits(test);
+  if (bits.length === 0) return false;
+  return bits.every(b => Number.isInteger(b) && b >= 0 && b < total) && new Set(bits).size === bits.length;
+}
+function maxLengthAtStart(msg, sig) {
+  const total = msg.dlc * 8;
+  let max = 0;
+  for (let len = 1; len <= Math.min(64, total); len++) {
+    if (bitsInRange({ ...sig, __totalBits: total }, sig.startBit, len)) max = len; else break;
+  }
+  return max;
+}
+function signalsConflict(a, b) {
+  if (a.multiplex === 'muxed' && b.multiplex === 'muxed' && a.muxValue !== b.muxValue) return false;
+  const setA = new Set(signalBits(a));
+  return signalBits(b).some(bit => setA.has(bit));
+}
+function analyzeLayout(msg) {
+  const total = Math.max(0, msg.dlc * 8);
+  const infos = msg.signals.map(sig => ({ sig, bits: signalBits(sig) }));
+  const conflictPairs = [];
+  const conflictMap = new Map();
+  const outOfRange = new Map();
+  const inRangeUsed = new Set();
+  infos.forEach(info => {
+    const bad = info.bits.filter(b => b < 0 || b >= total);
+    if (bad.length) outOfRange.set(info.sig.name, bad);
+    info.bits.forEach(b => { if (b >= 0 && b < total) inRangeUsed.add(b); });
+  });
+  for (let i = 0; i < infos.length; i++) {
+    for (let j = i + 1; j < infos.length; j++) {
+      const a = infos[i].sig;
+      const b = infos[j].sig;
+      if (a.multiplex === 'muxed' && b.multiplex === 'muxed' && a.muxValue !== b.muxValue) continue;
+      const setA = new Set(infos[i].bits);
+      const shared = [...new Set(infos[j].bits.filter(bit => setA.has(bit)))].sort((x, y) => x - y);
+      if (shared.length) {
+        conflictPairs.push({ a: a.name, b: b.name, bits: shared, multiplex: a.multiplex === 'muxed' && b.multiplex === 'muxed' });
+        if (!conflictMap.has(a.name)) conflictMap.set(a.name, []);
+        if (!conflictMap.has(b.name)) conflictMap.set(b.name, []);
+        conflictMap.get(a.name).push({ other: b.name, bits: shared });
+        conflictMap.get(b.name).push({ other: a.name, bits: shared });
+      }
+    }
+  }
+  return { total, used: inRangeUsed.size, free: Math.max(0, total - inRangeUsed.size), conflictPairs, conflictMap, outOfRange };
+}
+function formatBitRanges(bits) {
+  if (!bits || !bits.length) return '';
+  const sorted = [...new Set(bits)].sort((a, b) => a - b);
+  const parts = [];
+  let start = sorted[0], prev = sorted[0];
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] === prev + 1) { prev = sorted[i]; continue; }
+    parts.push(start === prev ? `bit ${start}` : `bit ${start}–${prev}`);
+    start = prev = sorted[i];
+  }
+  parts.push(start === prev ? `bit ${start}` : `bit ${start}–${prev}`);
+  return parts.join('、');
+}
+function candidateStarts(msg, sig) {
+  const total = msg.dlc * 8;
+  const aligned = [];
+  const rest = [];
+  for (let start = 0; start < total; start++) {
+    const test = { ...sig, __totalBits: total };
+    if (!bitsInRange(test, start, sig.length)) continue;
+    if (sig.byteOrder === 'motorola') {
+      if (start % 8 === 7) aligned.push(start); else rest.push(start);
+    } else {
+      rest.push(start);
+    }
+  }
+  return sig.byteOrder === 'motorola' ? aligned.concat(rest) : rest;
+}
+function findFreeStart(msg, sig, others, nearStart = null) {
+  const candidates = candidateStarts(msg, sig);
+  if (nearStart !== null) candidates.sort((a, b) => Math.abs(a - nearStart) - Math.abs(b - nearStart));
+  for (const start of candidates) {
+    const test = { ...sig, startBit: start };
+    if (others.some(other => signalsConflict(test, other))) continue;
+    return start;
+  }
+  return null;
+}
+function autoArrange(msg) {
+  const ordered = msg.signals.map((sig, index) => ({ sig, index })).sort((a, b) => (a.sig.startBit - b.sig.startBit) || (a.index - b.index)).map(x => x.sig);
+  const placed = [];
+  let failed = 0;
+  ordered.forEach(sig => {
+    const start = findFreeStart(msg, sig, placed, null);
+    if (start === null) { failed++; return; }
+    sig.startBit = start;
+    placed.push(sig);
+  });
+  if (failed === 0) msg.signals = ordered;
+  return { failed };
+}
+
+/* ==========================================================================
+   DBC serializer
+   ========================================================================== */
+function formatAttrValue(doc, name, value) {
+  const def = findAttrDef(doc, name);
+  const type = String(def?.valueType || 'STRING').toUpperCase();
+  if (type === 'ENUM' || type === 'STRING') return `"${encodeDbcString(value)}"`;
+  if (type === 'HEX') {
+    const n = Number(value);
+    return Number.isFinite(n) ? '0x' + n.toString(16).toUpperCase() : String(value);
+  }
+  return String(value);
+}
+function formatMuxPart(sig) {
+  if (sig.multiplex === 'mux') return ' M';
+  if (sig.multiplex === 'muxed') return ` m${Math.trunc(Number(sig.muxValue) || 0)}`;
+  return '';
+}
+function serializeDbc(doc) {
+  const out = [];
+  const push = (...lines) => out.push(...lines);
+  const attrAssignments = [];
+  const valLines = [];
+  const valTypeLines = [];
+  const groupLines = [];
+  const txLines = [];
+
+  push(`VERSION "${encodeDbcString(doc.version || '1.0')}"`, '');
+  push('NS_ :');
+  NS_SYMBOLS.forEach(sym => push('    ' + sym));
+  push('');
+  const bt = doc.bitTiming;
+  push(bt ? `BS_: ${Math.trunc(Number(bt.baudrate) || 500000)} : ${Math.trunc(Number(bt.btr1) || 0)},${Math.trunc(Number(bt.btr2) || 0)}` : 'BS_:', '');
+  push('BU_: ' + doc.nodes.map(n => n.name).join(' '), '');
+
+  doc.valueTables.forEach(t => {
+    const pairs = t.values.map(v => `${Math.trunc(Number(v.value) || 0)} "${encodeDbcString(v.label)}"`).join(' ');
+    push(`VAL_TABLE_ ${t.name}${pairs ? ' ' + pairs : ''} ;`);
+  });
+  if (doc.valueTables.length) push('');
+
+  doc.messages.forEach(msg => {
+    push(`BO_ ${Number(msg.id) >>> 0} ${msg.name}: ${msg.dlc} ${msg.sender || 'Vector__XXX'}`);
+    msg.signals.forEach(sig => {
+      const receivers = sig.receivers && sig.receivers.length ? sig.receivers.join(',') : 'Vector__XXX';
+      const order = sig.byteOrder === 'motorola' ? 0 : 1;
+      const sign = sig.signed ? '-' : '+';
+      push(` SG_ ${sig.name}${formatMuxPart(sig)} : ${Math.trunc(sig.startBit)}|${Math.trunc(sig.length)}@${order}${sign} (${fmtNumFixed(sig.factor)},${fmtNumFixed(sig.offset)}) [${fmtNumFixed(sig.min)}|${fmtNumFixed(sig.max)}] "${encodeDbcString(sig.unit)}" ${receivers}`);
+      if (sig.valueDescriptions && sig.valueDescriptions.length) {
+        const pairs = sig.valueDescriptions.map(v => `${Math.trunc(Number(v.value) || 0)} "${encodeDbcString(v.label)}"`).join(' ');
+        valLines.push(`VAL_ ${Number(msg.id) >>> 0} ${sig.name} ${pairs} ;`);
+      }
+      if (sig.valueType === 'float') valTypeLines.push(`SIG_VALTYPE_ ${Number(msg.id) >>> 0} ${sig.name} : 1;`);
+      if (sig.valueType === 'double') valTypeLines.push(`SIG_VALTYPE_ ${Number(msg.id) >>> 0} ${sig.name} : 2;`);
+      Object.entries(sig.attrs || {}).forEach(([name, value]) => {
+        if (value === null || value === undefined || value === '') return;
+        attrAssignments.push(`BA_ "${encodeDbcString(name)}" SG_ ${Number(msg.id) >>> 0} ${sig.name} ${formatAttrValue(doc, name, value)};`);
+      });
+    });
+    if (msg.transmitters && msg.transmitters.length) {
+      txLines.push(`BO_TX_BU_ ${Number(msg.id) >>> 0} : ${msg.transmitters.join(',')};`);
+    }
+    Object.entries(msg.attrs || {}).forEach(([name, value]) => {
+      if (value === null || value === undefined || value === '') return;
+      attrAssignments.push(`BA_ "${encodeDbcString(name)}" BO_ ${Number(msg.id) >>> 0} ${formatAttrValue(doc, name, value)};`);
+    });
+    push('');
+  });
+
+  doc.envVariables.forEach(ev => {
+    const nodes = ev.nodes && ev.nodes.length ? ' ' + ev.nodes.join(',') : '';
+    push(`EV_ ${ev.name}: ${ev.type === 'float' ? 1 : 0} [${fmtNumFixed(ev.min)}|${fmtNumFixed(ev.max)}] "${encodeDbcString(ev.unit)}" ${fmtNumFixed(ev.initial)} ${Math.trunc(Number(ev.index) || 0)} ${ev.access || 'DUMMY_NODE_VECTOR3'}${nodes};`);
+  });
+  if (doc.envVariables.length) push('');
+
+  if (doc.comment) push(`CM_ "${encodeDbcString(doc.comment)}";`);
+  doc.nodes.forEach(n => { if (n.comment) push(`CM_ BU_ ${n.name} "${encodeDbcString(n.comment)}";`); });
+  doc.messages.forEach(msg => {
+    if (msg.comment) push(`CM_ BO_ ${Number(msg.id) >>> 0} "${encodeDbcString(msg.comment)}";`);
+    msg.signals.forEach(sig => { if (sig.comment) push(`CM_ SG_ ${Number(msg.id) >>> 0} ${sig.name} "${encodeDbcString(sig.comment)}";`); });
+  });
+  doc.envVariables.forEach(ev => { if (ev.comment) push(`CM_ EV_ ${ev.name} "${encodeDbcString(ev.comment)}";`); });
+  if (doc.comment || doc.nodes.some(n => n.comment) || doc.messages.length || doc.envVariables.length) push('');
+
+  doc.attributeDefs.forEach(def => {
+    const prefix = def.objectType === 'Node' ? 'BU_ ' : def.objectType === 'Message' ? 'BO_ ' : def.objectType === 'Signal' ? 'SG_ ' : def.objectType === 'Env' ? 'EV_ ' : '';
+    let rest = String(def.valueType || 'STRING').toUpperCase();
+    if (rest === 'INT' || rest === 'FLOAT' || rest === 'HEX') {
+      if (def.min !== undefined && def.min !== null && def.max !== undefined && def.max !== null) rest += ` ${fmtNumFixed(def.min)} ${fmtNumFixed(def.max)}`;
+    } else if (rest === 'ENUM') {
+      rest += ' ' + (def.enumValues || []).map(v => `"${encodeDbcString(v)}"`).join(',');
+    }
+    push(`BA_DEF_ ${prefix}"${encodeDbcString(def.name)}" ${rest};`);
+  });
+  doc.attributeDefs.forEach(def => {
+    if (def.defaultValue === null || def.defaultValue === undefined || def.defaultValue === '') return;
+    push(`BA_DEF_DEF_ "${encodeDbcString(def.name)}" ${formatAttrValue(doc, def.name, def.defaultValue)};`);
+  });
+  if (doc.attributeDefs.length) push('');
+
+  doc.networkAttrs.forEach(a => {
+    if (a.value === null || a.value === undefined || a.value === '') return;
+    attrAssignments.unshift(`BA_ "${encodeDbcString(a.name)}" ${formatAttrValue(doc, a.name, a.value)};`);
+  });
+  attrAssignments.forEach(line => push(line));
+  if (attrAssignments.length) push('');
+
+  valLines.forEach(line => push(line));
+  if (valLines.length) push('');
+  valTypeLines.forEach(line => push(line));
+  if (valTypeLines.length) push('');
+
+  doc.signalGroups.forEach(group => {
+    groupLines.push(`SIG_GROUP_ ${Number(group.messageId) >>> 0} ${group.name} ${Math.trunc(Number(group.repetitions) || 0)} : ${group.signals.join(' ')};`);
+  });
+  groupLines.forEach(line => push(line));
+  if (groupLines.length) push('');
+
+  txLines.forEach(line => push(line));
+  if (txLines.length) push('');
+
+  (doc.unknown || []).forEach(line => push(line));
+
+  return out.join('\n').replace(/\n+$/, '') + '\n';
+}
+
+/* ==========================================================================
+   DBC parser
+   ========================================================================== */
+function tokenizeDbc(text) {
+  const tokens = [];
+  let i = 0;
+  while (i < text.length) {
+    while (i < text.length && /\s/.test(text[i])) i++;
+    if (i >= text.length) break;
+    if (text[i] === '"') {
+      i++;
+      let buf = '';
+      while (i < text.length && text[i] !== '"') {
+        if (text[i] === '\\' && i + 1 < text.length) { buf += text[i] + text[i + 1]; i += 2; }
+        else { buf += text[i]; i++; }
+      }
+      if (i < text.length) i++;
+      tokens.push({ value: decodeDbcString(buf), quoted: true });
+    } else {
+      const start = i;
+      while (i < text.length && !/\s/.test(text[i])) i++;
+      tokens.push({ value: text.slice(start, i), quoted: false });
+    }
+  }
+  return tokens;
+}
+
+function parseDbc(text) {
+  if (typeof text !== 'string') throw new Error('无效的文本内容');
+  let src = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const doc = {
+    version: '1.0', comment: null, bitTiming: { baudrate: 500000, btr1: 1, btr2: 2 },
+    nodes: [], valueTables: [], messages: [], envVariables: [], signalGroups: [],
+    attributeDefs: [], networkAttrs: [], unknown: [], attributes: []
+  };
+  const pending = { comments: [], attrs: [], vals: [], valTypes: [], tx: [], groups: [], attrDefaults: [] };
+  let recognized = 0;
+
+  const cmRe = /\bCM_\s+(?:(BU_|BO_|SG_|EV_)\s+([^\s"]+)(?:\s+([^\s"]+))?\s+)?"((?:[^"\\]|\\.)*)"\s*;/g;
+  src = src.replace(cmRe, (full, kind, target, sub, raw) => {
+    pending.comments.push({ kind: kind || 'doc', target: target || null, sub: sub || null, text: decodeDbcString(raw) });
+    return full.replace(/[^\n]/g, ' ');
+  });
+
+  const lines = src.split('\n');
+  let i = 0;
+  let inNs = false;
+  const realStmtRe = /^(?:VERSION\s|BS_\s*:|BU_\s*:|BO_\s+\d|SG_\s|VAL_TABLE_\s+\S|EV_\s+\S|BA_DEF_\s|BA_DEF_DEF_\s|BA_\s+"|VAL_\s+-?\d|SIG_VALTYPE_\s+\d|SIG_GROUP_\s+\d|BO_TX_BU_\s+\d|CM_\s)/;
+  const collect = (first) => {
+    let stmt = first;
+    while (!stmt.includes(';') && i < lines.length) {
+      stmt += ' ' + lines[i].trim();
+      i++;
+    }
+    const semi = stmt.indexOf(';');
+    return (semi >= 0 ? stmt.slice(0, semi) : stmt).trim();
+  };
+  const objTypeMap = { BU_: 'Node', BO_: 'Message', SG_: 'Signal', EV_: 'Env', ENVVAR_DATA_: 'Env' };
+
+  while (i < lines.length) {
+    const line = lines[i].trim();
+    i++;
+    if (!line) continue;
+    if (/^NS_\s*:/.test(line)) { inNs = true; continue; }
+    if (inNs) {
+      if (!realStmtRe.test(line)) continue;
+      inNs = false;
+    }
+
+    if (line.startsWith('VERSION')) {
+      const m = line.match(/^VERSION\s+"((?:[^"\\]|\\.)*)"/);
+      if (m) { doc.version = decodeDbcString(m[1]); recognized++; }
+      continue;
+    }
+    if (line.startsWith('BS_')) {
+      const m = line.match(/^BS_\s*:\s*(\d+)\s*:\s*([^,\s]+)\s*,\s*([^,\s;]+)/);
+      if (m) {
+        doc.bitTiming = { baudrate: Number(m[1]) || 500000, btr1: Number(m[2]) || 0, btr2: Number(m[3]) || 0 };
+        recognized++;
+      } else if (/^BS_\s*:/.test(line)) {
+        doc.bitTiming = { baudrate: 500000, btr1: 0, btr2: 0 };
+        recognized++;
+      }
+      continue;
+    }
+    if (/^BU_\s*:/.test(line)) {
+      const rest = line.replace(/^BU_\s*:\s*/, '');
+      rest.split(/[\s,]+/).filter(n => n && n !== 'Vector__XXX').forEach(name => {
+        if (!doc.nodes.some(n => n.name === name)) doc.nodes.push({ name, comment: '', attrs: {} });
+      });
+      recognized++;
+      continue;
+    }
+    if (/^BO_\s+\d/.test(line)) {
+      const m = line.match(/^BO_\s+(\d+)\s+([^\s:]+)\s*:\s*(\d+)\s+(\S+)/);
+      if (!m) { doc.unknown.push(line); continue; }
+      const msg = { id: Number(m[1]) >>> 0, name: m[2], dlc: clampInt(Number(m[3]), 0, 64, 8), sender: m[4], comment: '', signals: [], transmitters: [], attrs: {} };
+      doc.messages.push(msg);
+      recognized++;
+      while (i < lines.length) {
+        const sline = lines[i].trim();
+        if (!sline.startsWith('SG_')) break;
+        i++;
+        const sm = sline.match(/^SG_\s+([^\s:]+)\s*(?:(M|m\d+M?)\s*)?:\s*(\d+)\|(\d+)@([01])([+-])\s*\(([^,]+),([^)]+)\)\s*\[([^|]+)\|([^\]]+)\]\s*"((?:[^"\\]|\\.)*)"\s*(.*)$/);
+        if (!sm) { doc.unknown.push(sline); continue; }
+        const muxToken = sm[2] || '';
+        const sig = mkSig(sm[1], parseInt(sm[3], 10), parseInt(sm[4], 10), {
+          byteOrder: sm[5] === '0' ? 'motorola' : 'intel',
+          signed: sm[6] === '-',
+          factor: Number(sm[7]) || 0,
+          offset: Number(sm[8]) || 0,
+          min: Number(sm[9]) || 0,
+          max: Number(sm[10]) || 0,
+          unit: decodeDbcString(sm[11]),
+          receivers: (sm[12] || '').replace(/;.*$/, '').split(/[,\s]+/).map(s => s.trim()).filter(s => s && s !== 'Vector__XXX')
+        });
+        if (muxToken === 'M') sig.multiplex = 'mux';
+        else if (/^m\d+/.test(muxToken)) { sig.multiplex = 'muxed'; sig.muxValue = parseInt(muxToken.slice(1), 10) || 0; }
+        msg.signals.push(sig);
+        recognized++;
+      }
+      continue;
+    }
+
+    if (/^(?:VAL_TABLE_|EV_|BA_DEF_|BA_DEF_DEF_|BA_|VAL_|SIG_VALTYPE_|SIG_GROUP_|BO_TX_BU_)\s/.test(line)) {
+      const stmt = collect(line);
+      if (!stmt) continue;
+
+      if (stmt.startsWith('VAL_TABLE_')) {
+        const tokens = tokenizeDbc(stmt);
+        const name = tokens[1]?.value;
+        if (name) {
+          const table = { name, values: [] };
+          for (let t = 2; t + 1 < tokens.length; t += 2) table.values.push({ value: parseInt(tokens[t].value, 10) || 0, label: tokens[t + 1].value });
+          doc.valueTables.push(table);
+          recognized++;
+        }
+        continue;
+      }
+      if (stmt.startsWith('EV_')) {
+        const m = stmt.match(/^EV_\s+([^\s:]+)\s*:\s*([01])\s+\[\s*([^|]+?)\s*\|\s*([^\]]+?)\s*\]\s+"((?:[^"\\]|\\.)*)"\s+([-\d.eE+]+)\s+(\d+)\s+(\S+)(?:\s+(.*))?$/);
+        if (m) {
+          const nodes = (m[9] || '').split(/[,\s]+/).map(s => s.trim()).filter(Boolean);
+          doc.envVariables.push({
+            name: m[1], type: m[2] === '1' ? 'float' : 'integer',
+            min: Number(m[3]) || 0, max: Number(m[4]) || 0,
+            unit: decodeDbcString(m[5]), initial: Number(m[6]) || 0,
+            index: parseInt(m[7], 10) || 0, access: m[8],
+            nodes, comment: '', attrs: {}
+          });
+          recognized++;
+        } else doc.unknown.push(stmt);
+        continue;
+      }
+      if (stmt.startsWith('BA_DEF_DEF_')) {
+        const tokens = tokenizeDbc(stmt);
+        if (tokens[1]) { pending.attrDefaults.push({ name: tokens[1].value, value: tokens[2]?.value ?? '' }); recognized++; }
+        continue;
+      }
+      if (stmt.startsWith('BA_DEF_')) {
+        const tokens = tokenizeDbc(stmt);
+        let pos = 1;
+        let objectType = 'Network';
+        if (tokens[pos] && objTypeMap[tokens[pos].value]) { objectType = objTypeMap[tokens[pos].value]; pos++; }
+        const name = tokens[pos]?.value;
+        const valueType = String(tokens[pos + 1]?.value || 'STRING').toUpperCase();
+        if (name) {
+          const def = { name, objectType, valueType, defaultValue: null };
+          let p = pos + 2;
+          if (valueType === 'INT' || valueType === 'FLOAT' || valueType === 'HEX') {
+            def.min = Number(tokens[p]?.value); def.max = Number(tokens[p + 1]?.value);
+            if (!Number.isFinite(def.min)) def.min = undefined;
+            if (!Number.isFinite(def.max)) def.max = undefined;
+          } else if (valueType === 'ENUM') {
+            def.enumValues = tokens.slice(p).map(t => t.value);
+          }
+          const existingIdx = doc.attributeDefs.findIndex(d => d.name.toLowerCase() === name.toLowerCase());
+          if (existingIdx >= 0) doc.attributeDefs[existingIdx] = def; else doc.attributeDefs.push(def);
+          recognized++;
+        }
+        continue;
+      }
+      if (stmt.startsWith('BA_')) {
+        const tokens = tokenizeDbc(stmt);
+        const attrName = tokens[1]?.value;
+        if (!attrName) continue;
+        const rest = tokens.slice(2);
+        const value = rest.length ? rest[rest.length - 1].value : '';
+        let targetType = 'Network', targetId = null, targetName = null, targetSignal = null;
+        if (rest.length && ['BU_', 'BO_', 'SG_', 'EV_'].includes(rest[0].value)) {
+          targetType = rest[0].value;
+          if (targetType === 'BO_') targetId = Number(rest[1]?.value) >>> 0;
+          else if (targetType === 'SG_') { targetId = Number(rest[1]?.value) >>> 0; targetSignal = rest[2]?.value || ''; }
+          else targetName = rest[1]?.value || '';
+        }
+        pending.attrs.push({ name: attrName, targetType, targetId, targetName, targetSignal, value });
+        recognized++;
+        continue;
+      }
+      if (stmt.startsWith('VAL_')) {
+        const tokens = tokenizeDbc(stmt);
+        const msgId = Number(tokens[1]?.value) >>> 0;
+        const sigName = tokens[2]?.value;
+        const values = [];
+        for (let t = 3; t + 1 < tokens.length; t += 2) values.push({ value: parseInt(tokens[t].value, 10) || 0, label: tokens[t + 1].value });
+        if (sigName) { pending.vals.push({ msgId, sigName, values }); recognized++; }
+        continue;
+      }
+      if (stmt.startsWith('SIG_VALTYPE_')) {
+        const m = stmt.match(/^SIG_VALTYPE_\s+(\d+)\s+([^\s:]+)\s*:\s*(\d+)/);
+        if (m) { pending.valTypes.push({ msgId: Number(m[1]) >>> 0, sigName: m[2], kind: Number(m[3]) }); recognized++; }
+        continue;
+      }
+      if (stmt.startsWith('SIG_GROUP_')) {
+        const m = stmt.match(/^SIG_GROUP_\s+(\d+)\s+([^\s:]+)\s+(\d+)\s*:\s*(.*)$/);
+        if (m) {
+          pending.groups.push({ messageId: Number(m[1]) >>> 0, name: m[2], repetitions: parseInt(m[3], 10) || 0, signals: m[4].trim().split(/[\s,]+/).filter(Boolean) });
+          recognized++;
+        }
+        continue;
+      }
+      if (stmt.startsWith('BO_TX_BU_')) {
+        const m = stmt.match(/^BO_TX_BU_\s+(\d+)\s*:\s*(.*)$/);
+        if (m) { pending.tx.push({ msgId: Number(m[1]) >>> 0, nodes: m[2].split(/[,\s]+/).filter(Boolean) }); recognized++; }
+        continue;
+      }
+    }
+
+    if (line.startsWith('CM_')) continue;
+    doc.unknown.push(line);
+  }
+
+  if (recognized === 0) throw new Error('未在文件中找到有效的 DBC 语句（如 BO_、BU_、SG_）。');
+
+  pending.attrDefaults.forEach(d => {
+    const def = doc.attributeDefs.find(x => x.name.toLowerCase() === d.name.toLowerCase());
+    if (def) def.defaultValue = d.value;
+  });
+  pending.attrs.forEach(a => {
+    if (a.targetType === 'BO_') {
+      const msg = findMessage(doc, a.targetId);
+      if (msg) msg.attrs[a.name] = a.value;
+    } else if (a.targetType === 'SG_') {
+      const msg = findMessage(doc, a.targetId);
+      const sig = findSignal(msg, a.targetSignal);
+      if (sig) sig.attrs[a.name] = a.value;
+    } else if (a.targetType === 'BU_') {
+      const node = doc.nodes.find(n => n.name === a.targetName);
+      if (node) node.attrs[a.name] = a.value;
+    } else if (a.targetType === 'EV_') {
+      const ev = doc.envVariables.find(e => e.name === a.targetName);
+      if (ev) ev.attrs[a.name] = a.value;
+    } else {
+      const existing = doc.networkAttrs.find(x => x.name.toLowerCase() === a.name.toLowerCase());
+      if (existing) existing.value = a.value; else doc.networkAttrs.push({ name: a.name, value: a.value });
+    }
+  });
+  pending.vals.forEach(v => {
+    const sig = findSignal(findMessage(doc, v.msgId), v.sigName);
+    if (sig) sig.valueDescriptions = v.values;
+  });
+  pending.valTypes.forEach(v => {
+    const sig = findSignal(findMessage(doc, v.msgId), v.sigName);
+    if (sig) sig.valueType = v.kind === 1 ? 'float' : v.kind === 2 ? 'double' : 'integer';
+  });
+  pending.tx.forEach(t => {
+    const msg = findMessage(doc, t.msgId);
+    if (msg) msg.transmitters = t.nodes.slice();
+  });
+  pending.groups.forEach(g => doc.signalGroups.push({ messageId: g.messageId, name: g.name, repetitions: g.repetitions, signals: g.signals }));
+  pending.comments.forEach(c => {
+    if (c.kind === 'doc') doc.comment = c.text;
+    else if (c.kind === 'BU_') {
+      const node = doc.nodes.find(n => n.name === c.target);
+      if (node) node.comment = c.text;
+    } else if (c.kind === 'BO_') {
+      const msg = findMessage(doc, c.target);
+      if (msg) msg.comment = c.text;
+    } else if (c.kind === 'SG_') {
+      const sig = findSignal(findMessage(doc, c.target), c.sub);
+      if (sig) sig.comment = c.text;
+    } else if (c.kind === 'EV_') {
+      const ev = doc.envVariables.find(e => e.name === c.target);
+      if (ev) ev.comment = c.text;
+    }
+  });
+
+  return finalizeDoc(doc, { recolor: true });
+}
+
+/* ==========================================================================
+   State & selection
+   ========================================================================== */
+const state = {
+  doc: createDemoDoc(),
+  fileName: 'sample.dbc',
+  dirty: false,
+  selectedMessageId: 256,
+  selectedSignalName: 'EngineSpeed',
+  activeTab: 'workspace',
+  search: '',
+  drag: null,
+  focusTarget: null,
+  toastTimer: null
+};
+
+function currentMessage() {
+  return state.doc.messages.find(m => Number(m.id) === Number(state.selectedMessageId)) || null;
+}
+function currentSignal() {
+  const msg = currentMessage();
+  if (!msg) return null;
+  return msg.signals.find(s => s.name === state.selectedSignalName) || null;
+}
+function normalizeSelection() {
+  let msg = currentMessage();
+  if (!msg && state.selectedMessageId !== null && state.doc.messages.length) {
+    const byId = state.doc.messages.find(m => Number(m.id) === Number(state.selectedMessageId));
+    if (byId) msg = byId;
+  }
+  if (!msg && state.doc.messages.length) {
+    msg = state.doc.messages[0];
+    state.selectedMessageId = msg.id;
+  }
+  if (msg) {
+    if (msg.signals.length && !msg.signals.some(s => s.name === state.selectedSignalName)) state.selectedSignalName = msg.signals[0].name;
+    if (!msg.signals.length) state.selectedSignalName = null;
+  } else {
+    state.selectedSignalName = null;
+  }
+}
+function selectMessageById(id) {
+  const msg = state.doc.messages.find(m => Number(m.id) === Number(id));
+  if (!msg) return;
+  state.selectedMessageId = msg.id;
+  state.selectedSignalName = msg.signals[0]?.name || null;
+  render(RESET_TAB_KEYS);
+}
+function selectSignalByName(name, resetKeys = []) {
+  const msg = currentMessage();
+  if (!msg || !msg.signals.some(s => s.name === name)) return;
+  state.selectedSignalName = name;
+  render(resetKeys);
+}
+function markDirty() { state.dirty = true; }
+
+/* ==========================================================================
+   Shared template helpers
+   ========================================================================== */
+function messageMatches(msg, query) {
+  if (!query) return true;
+  const hay = [msg.name, formatId(msg.id), String(msg.id), msg.sender, ...msg.signals.map(s => s.name)].join(' ').toLowerCase();
+  return query.split(/\s+/).filter(Boolean).every(term => hay.includes(term));
+}
+function nodeOptions(doc, currentValue) {
+  const names = doc.nodes.map(n => n.name);
+  if (currentValue && currentValue !== 'Vector__XXX' && !names.includes(currentValue)) names.push(currentValue);
+  const opts = names.map(n => `<option value="${escAttr(n)}" ${n === currentValue ? 'selected' : ''}>${esc(n)}</option>`);
+  opts.push(`<option value="Vector__XXX" ${!currentValue || currentValue === 'Vector__XXX' ? 'selected' : ''}>未指定 (Vector__XXX)</option>`);
+  return opts.join('');
+}
+function receiverChips(doc, sig) {
+  const names = doc.nodes.map(n => n.name);
+  (sig.receivers || []).forEach(r => { if (!names.includes(r)) names.push(r); });
+  if (!names.length) return '<span class="tx-empty">暂无可用节点</span>';
+  return names.map(name => {
+    const active = (sig.receivers || []).includes(name);
+    const extra = !doc.nodes.some(n => n.name === name);
+    return `<button type="button" class="node-toggle ${active ? 'active' : ''} ${extra ? 'extra' : ''}" data-action="toggle-receiver" data-node="${escAttr(name)}" title="${active ? '点击取消接收' : '点击设为接收节点'}"><i></i>${esc(name)}</button>`;
+  }).join('');
+}
+function txChips(msg) {
+  if (!msg.transmitters || !msg.transmitters.length) return '<span class="tx-empty">仅发送节点</span>';
+  return msg.transmitters.map(name => `<span class="tx-chip">${esc(name)}</span>`).join('');
+}
+function muxBadge(sig) {
+  if (sig.multiplex === 'mux') return '<span class="mux-chip m" title="Multiplexor">M</span>';
+  if (sig.multiplex === 'muxed') return `<span class="mux-chip mx" title="Multiplexed value">m${sig.muxValue}</span>`;
+  return '<span class="muted">—</span>';
+}
+function totalSignalCount(doc) { return doc.messages.reduce((sum, m) => sum + m.signals.length, 0); }
+function layoutIssueText(layout) {
+  const pieces = [];
+  if (layout.conflictPairs.length) pieces.push(`${layout.conflictPairs.length} 处重叠`);
+  if (layout.outOfRange.size) pieces.push(`${layout.outOfRange.size} 个信号越界`);
+  return pieces.length ? pieces.join(' · ') : '布局有效';
+}
+function emptyStateTemplate(title, text, buttonHtml, icon = ICON.chip) {
+  return `<section class="card empty-state"><div class="empty-icon">${icon}</div><h3>${esc(title)}</h3><p>${esc(text)}</p>${buttonHtml || ''}</section>`;
+}
+
+/* ==========================================================================
+   Top bar / sidebar / workspace header
+   ========================================================================== */
+function topbarTemplate() {
+  const doc = state.doc;
+  const signals = totalSignalCount(doc);
+  return `
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark">DBC</div>
+      <div class="brand-copy">
+        <div class="brand-name">DBC Studio <span class="brand-badge">Viewer</span></div>
+        <div class="brand-sub">CAN Database Workbench</div>
+      </div>
+      <div class="doc-pill" title="${escAttr(state.fileName)}">
+        <span class="status-dot ${state.dirty ? 'dirty' : ''}"></span>
+        <span class="doc-name">${esc(state.fileName)}</span>
+        <span class="doc-state ${state.dirty ? 'dirty' : ''}">${state.dirty ? '已修改' : '已同步'}</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="doc-meta">DBC ${esc(doc.version)} · ${signals} 信号 · ${doc.nodes.length} 节点</div>
+      <button class="btn btn-ghost-dark" data-action="import" title="导入 .dbc 文件 (Ctrl+O)">${ICON.upload}导入 DBC</button>
+      <button class="btn btn-primary" data-action="export" title="导出 .dbc 文件 (Ctrl+S)">${ICON.download}导出 DBC</button>
+      <button class="icon-btn-dark" data-action="load-demo" title="重新载入内置示例">${ICON.refresh}</button>
+    </div>
+  </header>`;
+}
+
+function msgItemTemplate(msg) {
+  const active = Number(msg.id) === Number(state.selectedMessageId);
+  const color = nodeColorByName(state.doc, msg.sender);
+  return `
+  <button class="msg-item ${active ? 'active' : ''}" data-action="select-message" data-id="${Number(msg.id)}" title="${escAttr(`${msg.name} · ${formatId(msg.id)} · ${msg.sender}`)}">
+    <span class="msg-accent" style="background:${color};color:${color}"></span>
+    <span class="msg-copy">
+      <span class="msg-name">${esc(msg.name)}</span>
+      <span class="msg-meta"><code>${formatId(msg.id)}</code><i>·</i><span>${msg.dlc} B</span></span>
+    </span>
+    <span class="msg-count" title="${msg.signals.length} 个信号">${msg.signals.length}</span>
+  </button>`;
+}
+
+function sidebarTemplate() {
+  const doc = state.doc;
+  const query = state.search.trim().toLowerCase();
+  const msgs = doc.messages.filter(m => messageMatches(m, query));
+  const baud = Number(doc.bitTiming?.baudrate) || 0;
+  const baudLabel = baud >= 1000000 ? (baud / 1000000).toFixed(baud % 1000000 ? 1 : 0) + 'M' : (baud / 1000).toFixed(baud % 1000 ? 1 : 0) + 'k';
+  return `
+  <aside class="sidebar">
+    <div class="side-head">
+      <div class="eyebrow">Network Explorer</div>
+      <div class="side-title-row">
+        <h2>报文浏览</h2>
+        <div class="side-title-actions">
+          <span class="pill-dark">${doc.messages.length} 报文</span>
+          <button class="side-add-btn" data-action="add-message" title="新建报文" aria-label="新建报文">${ICON.plus}</button>
+        </div>
+      </div>
+      <div class="search-box">
+        ${ICON.search}
+        <input type="text" data-model="ui" data-field="search" data-bind="search" value="${escAttr(state.search)}" placeholder="搜索报文、ID 或信号…" autocomplete="off" spellcheck="false" aria-label="搜索报文">
+        ${state.search ? `<button class="search-clear" data-action="clear-search" title="清空搜索">${ICON.x}</button>` : ''}
+      </div>
+    </div>
+    <div class="msg-list" data-scroll="sidebar">
+      ${msgs.length ? msgs.map(msgItemTemplate).join('') : `<div class="msg-empty">没有匹配“${esc(state.search)}”的报文<br>试试报文名、帧 ID 或信号名</div>`}
+    </div>
+    <div class="side-footer">
+      <div class="eyebrow">Database</div>
+      <div class="db-grid">
+        <div><span>节点</span><strong>${doc.nodes.length}</strong></div>
+        <div><span>信号</span><strong>${totalSignalCount(doc)}</strong></div>
+        <div><span>值表</span><strong>${doc.valueTables.length}</strong></div>
+        <div><span>波特率</span><strong>${esc(baudLabel)}</strong></div>
+      </div>
+    </div>
+  </aside>`;
+}
+
+function workspaceHeaderTemplate() {
+  const doc = state.doc;
+  const msg = currentMessage();
+  const tab = state.activeTab;
+  let eyebrow = '';
+  let title = '';
+  let badges = '';
+  let sub = '';
+
+  if (tab === 'workspace') {
+    eyebrow = 'Message Workspace';
+    if (msg) {
+      const layout = analyzeLayout(msg);
+      title = esc(msg.name);
+      badges = `<span class="id-badge">${formatId(msg.id)}</span><span class="tag-pill">${esc(msg.sender)}</span>`;
+      if (layout.conflictPairs.length || layout.outOfRange.size) badges += `<span class="tag-pill warn">${esc(layoutIssueText(layout))}</span>`;
+      sub = `${msg.dlc} 字节<span class="sep">·</span>${msg.signals.length} 个信号<span class="sep">·</span>位占用 <strong>${layout.used} / ${layout.total} bit</strong>`;
+    } else {
+      title = '未选择报文';
+      sub = '从左侧报文列表选择一条报文，或新建报文开始编辑。';
+    }
+  } else if (tab === 'matrix') {
+    eyebrow = 'Bit Layout Matrix';
+    title = '信号矩阵';
+    if (msg) {
+      const layout = analyzeLayout(msg);
+      badges = `<span class="tag-pill">${esc(msg.name)}</span><span class="id-badge">${formatId(msg.id)}</span>`;
+      badges += `<span class="tag-pill ${layout.conflictPairs.length || layout.outOfRange.size ? 'warn' : ''}">${esc(layoutIssueText(layout))}</span>`;
+      sub = `拖拽信号块调整位布局<span class="sep">·</span>${msg.dlc} 字节<span class="sep">·</span>已用 <strong>${layout.used} / ${layout.total} bit</strong>`;
+    } else {
+      sub = '选择或新建一条报文后，即可在字节网格中调整信号占位。';
+    }
+  } else if (tab === 'dictionary') {
+    eyebrow = 'Network & Dictionary';
+    title = '网络与字典';
+    sub = `${doc.nodes.length} 个节点<span class="sep">·</span>${doc.valueTables.length} 张值表<span class="sep">·</span>${doc.envVariables.length} 个环境变量<span class="sep">·</span>${doc.signalGroups.length} 个信号组`;
+  } else {
+    eyebrow = 'DBC Source Preview';
+    title = 'DBC 源码';
+    const lineCount = serializeDbc(doc).replace(/\n$/, '').split('\n').length;
+    sub = `由当前模型实时生成<span class="sep">·</span>${lineCount} 行<span class="sep">·</span>可直接复制或导出为 .dbc 文件`;
+  }
+
+  return `
+  <div class="workspace-head">
+    <div class="head-copy">
+      <div class="eyebrow brand">${eyebrow}</div>
+      <div class="head-title-row"><h1 title="${escAttr(title)}">${title}</h1>${badges}</div>
+      <div class="head-sub">${sub}</div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="工作区视图">
+      <button class="tab ${tab === 'workspace' ? 'active' : ''}" data-action="set-tab" data-tab="workspace" role="tab" aria-selected="${tab === 'workspace'}">${ICON.workspace}报文工作台</button>
+      <button class="tab ${tab === 'matrix' ? 'active' : ''}" data-action="set-tab" data-tab="matrix" role="tab" aria-selected="${tab === 'matrix'}">${ICON.matrix}信号矩阵</button>
+      <button class="tab ${tab === 'dictionary' ? 'active' : ''}" data-action="set-tab" data-tab="dictionary" role="tab" aria-selected="${tab === 'dictionary'}">${ICON.network}网络与字典</button>
+      <button class="tab ${tab === 'source' ? 'active' : ''}" data-action="set-tab" data-tab="source" role="tab" aria-selected="${tab === 'source'}">${ICON.code}DBC 源码</button>
+    </nav>
+  </div>`;
+}
+
+/* ==========================================================================
+   Workspace tab: message definition + signal table + inspector
+   ========================================================================== */
+function messageCardTemplate(msg) {
+  const cycle = msg.attrs?.GenMsgCycleTime;
+  return `
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title-row"><h3>报文定义</h3><span class="soft-badge">BO_ ${Number(msg.id)}</span></div>
+        <p class="card-sub">编辑帧 ID、报文的名称、长度与发送节点，所有修改会实时同步到 DBC 模型。</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-soft btn-sm" data-action="duplicate-message" title="复制当前报文">${ICON.copy}复制</button>
+        <button class="btn btn-danger-soft btn-sm" data-action="delete-message" title="删除当前报文">${ICON.trash}删除</button>
+      </div>
+    </div>
+    <div class="form-grid msg-form">
+      <label class="field">
+        <span>报文名称 <em>Message Name</em></span>
+        <input class="input mono" data-model="message" data-field="name" data-bind="m.name" value="${escAttr(msg.name)}" spellcheck="false" autocomplete="off" maxlength="64">
+      </label>
+      <label class="field">
+        <span>帧 ID <em>Hex / Dec</em></span>
+        <div class="input-affix">
+          <input class="input mono" data-model="message" data-field="id" data-type="hexid" data-commit="1" data-bind="m.id" value="${formatId(msg.id)}" spellcheck="false" autocomplete="off" title="支持 0x100 或 256">
+          <span class="affix">${Number(msg.id)}</span>
+        </div>
+      </label>
+      <label class="field">
+        <span>数据长度 <em>DLC</em></span>
+        <div class="input-suffix">
+          <input class="input mono" type="number" min="0" max="64" step="1" data-model="message" data-field="dlc" data-type="int" data-commit="1" data-bind="m.dlc" value="${msg.dlc}">
+          <span class="suffix">Byte</span>
+        </div>
+      </label>
+      <label class="field">
+        <span>发送节点 <em>Sender</em></span>
+        <select class="input" data-model="message" data-field="sender" data-bind="m.sender">${nodeOptions(state.doc, msg.sender)}</select>
+      </label>
+    </div>
+    <div class="form-grid msg-lower">
+      <label class="field">
+        <span>报文注释 <em>CM_ BO_</em></span>
+        <input class="input" data-model="message" data-field="comment" data-bind="m.comment" value="${escAttr(msg.comment || '')}" placeholder="添加报文用途、触发条件等说明…" autocomplete="off">
+      </label>
+      <div class="meta-fields">
+        <label class="field">
+          <span>发送周期 <em>GenMsgCycleTime</em></span>
+          <div class="input-suffix">
+            <input class="input mono" type="number" min="0" step="10" data-model="message" data-field="cycle" data-type="float" data-commit="1" data-bind="m.cycle" value="${escAttr(cycle ?? '')}" placeholder="未定义">
+            <span class="suffix">ms</span>
+          </div>
+        </label>
+        <div class="field">
+          <span>转发节点 <em>BO_TX_BU_</em></span>
+          <div class="tx-chips" title="${escAttr((msg.transmitters || []).join(', ') || '仅发送节点')}">${txChips(msg)}</div>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+function signalsCardTemplate(msg, layout) {
+  const rows = msg.signals.map(sig => {
+    const selected = sig.name === state.selectedSignalName;
+    const conflict = layout.conflictMap.has(sig.name) || layout.outOfRange.has(sig.name);
+    const receiverText = sig.receivers && sig.receivers.length ? sig.receivers.join(', ') : 'Vector__XXX';
+    return `
+    <tr class="sig-row ${selected ? 'selected' : ''}" data-action="select-signal" data-name="${escAttr(sig.name)}">
+      <td>
+        <div class="sig-name-cell">
+          <span class="sig-dot" style="background:${sig.color}"></span>
+          <div class="sig-name-copy">
+            <span class="sig-name" title="${escAttr(sig.name)}">${esc(sig.name)}</span>
+            <span class="sig-sub ${conflict ? 'conflict' : ''}" title="${escAttr(receiverText)}">${conflict ? '布局冲突 · ' : ''}${esc(receiverText)}</span>
+          </div>
+        </div>
+      </td>
+      <td class="mono">${sig.startBit}</td>
+      <td class="mono">${sig.length}</td>
+      <td><span class="endian-chip ${sig.byteOrder === 'intel' ? 'intel' : 'motorola'}">${sig.byteOrder === 'intel' ? 'Intel · LE' : 'Motorola · BE'}</span></td>
+      <td class="mono" title="Factor ${fmtNum(sig.factor)} / Offset ${fmtNum(sig.offset)}">${fmtNum(sig.factor)} / ${fmtNum(sig.offset)}</td>
+      <td class="mono range-cell" title="${fmtNum(sig.min)} … ${fmtNum(sig.max)}">${fmtNum(sig.min)} … ${fmtNum(sig.max)}</td>
+      <td>${sig.unit ? esc(sig.unit) : '<span class="muted">—</span>'}</td>
+      <td>${muxBadge(sig)}</td>
+    </tr>`;
+  }).join('');
+
+  return `
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title-row"><h3>信号列表</h3><span class="count-badge">${msg.signals.length}</span></div>
+        <p class="card-sub">选中信号后在右侧调整属性，或打开“信号矩阵”拖拽位布局。</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-soft btn-sm" data-action="set-tab" data-tab="matrix">${ICON.matrix}在矩阵中打开</button>
+        <button class="btn btn-primary-soft btn-sm" data-action="add-signal">${ICON.plus}新建信号</button>
+      </div>
+    </div>
+    ${msg.signals.length ? `
+    <div class="sig-table-wrap" data-scroll="sigtable">
+      <table class="sig-table">
+        <thead>
+          <tr>
+            <th class="c-name">信号</th>
+            <th class="c-start">起始位</th>
+            <th class="c-len">长度</th>
+            <th class="c-endian">字节序</th>
+            <th class="c-scale">Factor / Offset</th>
+            <th class="c-range">范围</th>
+            <th class="c-unit">单位</th>
+            <th class="c-mux">复用</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>` : `
+    <div class="empty-mini" style="padding:26px 12px">
+      此报文还没有定义信号。点击右上角“新建信号”，或切换到信号矩阵进行可视化布局。
+    </div>`}
+  </section>`;
+}
+
+function signalInspectorTemplate(msg, sig, layout) {
+  const total = msg.dlc * 8;
+  if (!sig) {
+    return `
+    <aside class="card inspector" data-scroll="inspector">
+      <div class="inspector-head">
+        <div><div class="eyebrow">Signal Inspector</div><div class="inspector-title"><h3>信号属性</h3></div></div>
+      </div>
+      <div class="inspector-body">
+        <div class="empty-mini" style="padding:26px 12px">
+          当前报文还没有信号。<br>点击“新建信号”创建，然后在信号矩阵中拖拽调整位布局。
+        </div>
+        <button class="btn btn-primary-soft btn-sm" style="width:100%;margin-top:10px" data-action="add-signal">${ICON.plus}新建信号</button>
+      </div>
+    </aside>`;
+  }
+  const muxed = sig.multiplex === 'muxed';
+  const valuesHtml = sig.valueDescriptions.length
+    ? sig.valueDescriptions.map((v, i) => `
+      <div class="val-row">
+        <input class="input mono" type="number" step="1" data-model="signal" data-field="valueDescValue" data-index="${i}" data-type="int" data-commit="1" data-bind="s.v.${i}.value" value="${v.value}" aria-label="原始值" title="原始值">
+        <input class="input" data-model="signal" data-field="valueDescLabel" data-index="${i}" data-bind="s.v.${i}.label" value="${escAttr(v.label)}" placeholder="含义描述" autocomplete="off" aria-label="含义">
+        <button class="icon-btn danger" data-action="remove-value-desc" data-index="${i}" title="删除值描述">${ICON.trash}</button>
+      </div>`).join('')
+    : `<div class="val-empty">暂无值描述，点击“添加”建立原始值与含义的映射。</div>`;
+  const conflictInfo = layout.conflictMap.get(sig.name);
+  const outInfo = layout.outOfRange.get(sig.name);
+
+  return `
+  <aside class="card inspector" data-scroll="inspector">
+    <div class="inspector-head">
+      <div style="min-width:0">
+        <div class="eyebrow">Signal Inspector</div>
+        <div class="inspector-title"><span class="sig-dot lg" style="background:${sig.color}"></span><h3 title="${escAttr(sig.name)}">${esc(sig.name)}</h3></div>
+      </div>
+      <button class="icon-btn danger" data-action="delete-signal" title="删除信号">${ICON.trash}</button>
+    </div>
+    <div class="inspector-body">
+      ${conflictInfo || outInfo ? `<div class="status-box ${conflictInfo ? 'danger' : 'warn'}" style="margin-bottom:11px">
+        ${conflictInfo ? `<b>布局冲突：</b>${esc(conflictInfo.map(c => `${c.other} (${formatBitRanges(c.bits)})`).join('、'))}` : ''}
+        ${conflictInfo && outInfo ? '<br>' : ''}
+        ${outInfo ? `<b>越界：</b>${outInfo.length} 位超出 ${msg.dlc} 字节 DLC 范围` : ''}
+      </div>` : ''}
+
+      <div class="sec-head"><span>基本定义</span><em>SG_</em></div>
+      <label class="field">
+        <span>信号名称</span>
+        <input class="input mono" data-model="signal" data-field="name" data-bind="s.name" value="${escAttr(sig.name)}" spellcheck="false" autocomplete="off" maxlength="64">
+      </label>
+      <div class="form-2" style="margin-top:9px">
+        <label class="field">
+          <span>起始位 <em>0–${Math.max(0, total - 1)}</em></span>
+          <input class="input mono" type="number" min="0" max="${Math.max(0, total - 1)}" step="1" data-model="signal" data-field="startBit" data-type="int" data-commit="1" data-bind="s.startBit" value="${sig.startBit}">
+        </label>
+        <label class="field">
+          <span>长度 <em>1–64 bit</em></span>
+          <input class="input mono" type="number" min="1" max="64" step="1" data-model="signal" data-field="length" data-type="int" data-commit="1" data-bind="s.length" value="${sig.length}">
+        </label>
+      </div>
+      <div class="field" style="margin-top:9px">
+        <span>字节序 <em class="right">@1 Intel / @0 Motorola</em></span>
+        <div class="segmented">
+          <button type="button" class="${sig.byteOrder === 'intel' ? 'active' : ''}" data-action="set-byte-order" data-order="intel">Intel 小端 · LE</button>
+          <button type="button" class="${sig.byteOrder === 'motorola' ? 'active' : ''}" data-action="set-byte-order" data-order="motorola">Motorola 大端 · BE</button>
+        </div>
+      </div>
+      <div class="form-2" style="margin-top:9px">
+        <div class="field">
+          <span>数值符号</span>
+          <div class="segmented">
+            <button type="button" class="${!sig.signed ? 'active' : ''}" data-action="set-signed" data-signed="0">+ 无符号</button>
+            <button type="button" class="${sig.signed ? 'active' : ''}" data-action="set-signed" data-signed="1">− 有符号</button>
+          </div>
+        </div>
+        <label class="field">
+          <span>多路复用 <em>Mux</em></span>
+          <select class="input" data-model="signal" data-field="multiplex" data-bind="s.multiplex">
+            <option value="none" ${sig.multiplex === 'none' ? 'selected' : ''}>无</option>
+            <option value="mux" ${sig.multiplex === 'mux' ? 'selected' : ''}>多路选择器 M</option>
+            <option value="muxed" ${sig.multiplex === 'muxed' ? 'selected' : ''}>复用信号 mN</option>
+          </select>
+        </label>
+      </div>
+      ${muxed ? `
+      <label class="field" style="margin-top:9px">
+        <span>复用值 <em>mN</em></span>
+        <input class="input mono" type="number" min="0" max="255" step="1" data-model="signal" data-field="muxValue" data-type="int" data-commit="1" data-bind="s.muxValue" value="${sig.muxValue}">
+      </label>` : ''}
+      <div class="form-2" style="margin-top:9px">
+        <label class="field">
+          <span>数据类型 <em>SIG_VALTYPE_</em></span>
+          <select class="input" data-model="signal" data-field="valueType" data-bind="s.valueType">
+            <option value="integer" ${sig.valueType === 'integer' ? 'selected' : ''}>Integer</option>
+            <option value="float" ${sig.valueType === 'float' ? 'selected' : ''}>Float (32)</option>
+            <option value="double" ${sig.valueType === 'double' ? 'selected' : ''}>Double (64)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>显示格式 <em>DisplayFormat</em></span>
+          <select class="input" data-model="signal" data-field="displayFormat" data-bind="s.displayFormat">
+            ${['Dec', 'Hex', 'Bin'].map(v => `<option value="${v}" ${(sig.attrs?.DisplayFormat || 'Dec') === v ? 'selected' : ''}>${v}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+
+      <div class="sec-head"><span>数值换算</span><em>Factor / Offset</em></div>
+      <div class="form-2">
+        <label class="field">
+          <span>分辨率 Factor</span>
+          <input class="input mono" type="number" step="any" data-model="signal" data-field="factor" data-type="float" data-commit="1" data-bind="s.factor" value="${fmtNum(sig.factor)}">
+        </label>
+        <label class="field">
+          <span>偏移量 Offset</span>
+          <input class="input mono" type="number" step="any" data-model="signal" data-field="offset" data-type="float" data-commit="1" data-bind="s.offset" value="${fmtNum(sig.offset)}">
+        </label>
+      </div>
+      <div class="form-2" style="margin-top:9px">
+        <label class="field">
+          <span>最小值 Min</span>
+          <input class="input mono" type="number" step="any" data-model="signal" data-field="min" data-type="float" data-commit="1" data-bind="s.min" value="${fmtNum(sig.min)}">
+        </label>
+        <label class="field">
+          <span>最大值 Max</span>
+          <input class="input mono" type="number" step="any" data-model="signal" data-field="max" data-type="float" data-commit="1" data-bind="s.max" value="${fmtNum(sig.max)}">
+        </label>
+      </div>
+      <label class="field" style="margin-top:9px">
+        <span>物理单位 <em>Unit</em></span>
+        <input class="input" data-model="signal" data-field="unit" data-bind="s.unit" value="${escAttr(sig.unit || '')}" placeholder="例如 rpm、°C、%" autocomplete="off">
+      </label>
+      <div class="formula-box">物理值 = 原始值 × <b>${fmtNum(sig.factor)}</b> + (<b>${fmtNum(sig.offset)}</b>)${sig.unit ? ` <span>${esc(sig.unit)}</span>` : ''}</div>
+
+      <div class="sec-head"><span>接收节点</span><em>Receivers</em></div>
+      <div class="chip-cloud">${receiverChips(state.doc, sig)}</div>
+
+      <div class="sec-head"><span>值描述</span><em>VAL_</em><button type="button" class="sec-add" data-action="add-value-desc">${ICON.plus}添加</button></div>
+      <div class="val-list">${valuesHtml}</div>
+
+      <div class="sec-head"><span>注释</span><em>CM_ SG_</em></div>
+      <textarea class="input" rows="2" data-model="signal" data-field="comment" data-bind="s.comment" placeholder="添加信号说明…">${esc(sig.comment || '')}</textarea>
+    </div>
+  </aside>`;
+}
+
+function workspaceTabTemplate() {
+  const msg = currentMessage();
+  if (!msg) {
+    return emptyStateTemplate('还没有可编辑的报文', '导入一个 DBC 文件，或新建一条报文开始编辑它的信号与位布局。', `<button class="btn btn-primary" data-action="add-message">${ICON.plus}新建报文</button>`);
+  }
+  const layout = analyzeLayout(msg);
+  const sig = currentSignal() || msg.signals[0] || null;
+  return `<div class="workspace-grid">
+    <div class="stack">
+      ${messageCardTemplate(msg)}
+      ${signalsCardTemplate(msg, layout)}
+    </div>
+    ${signalInspectorTemplate(msg, sig, layout)}
+  </div>`;
+}
+
+/* ==========================================================================
+   Matrix tab
+   ========================================================================== */
+const MATRIX_CELL_W = 48;
+const MATRIX_CELL_H = 38;
+const MATRIX_PAD = 3;
+
+function bitMatrixTemplate(msg, layout) {
+  const dlc = msg.dlc;
+  if (dlc <= 0) return `<div class="empty-mini" style="min-width:280px">DLC 为 0，请先在报文定义中设置数据长度。</div>`;
+  const rows = [];
+  for (let byte = 0; byte < dlc; byte++) {
+    const cells = [];
+    for (let bit = 7; bit >= 0; bit--) cells.push(`<div class="bm-cell">${byte * 8 + bit}</div>`);
+    rows.push(`<div class="bm-row">${cells.join('')}</div>`);
+  }
+  const segments = [];
+  msg.signals.forEach(sig => {
+    if (!sig.length) return;
+    const byByte = new Map();
+    signalBits(sig).forEach(bit => {
+      if (bit < 0 || bit >= dlc * 8) return;
+      const byte = Math.floor(bit / 8), b = bit % 8;
+      if (!byByte.has(byte)) byByte.set(byte, []);
+      byByte.get(byte).push(b);
+    });
+    const selected = sig.name === state.selectedSignalName;
+    const conflict = layout.conflictMap.has(sig.name);
+    const bg = blendWithWhite(sig.color, selected ? 0.62 : 0.8);
+    const border = conflict ? '#DC2626' : sig.color;
+    const fg = shadeColor(sig.color, selected ? 0.54 : 0.62);
+    byByte.forEach((bits, byte) => {
+      const maxBit = Math.max(...bits), minBit = Math.min(...bits);
+      const left = (7 - maxBit) * MATRIX_CELL_W + MATRIX_PAD;
+      const top = byte * MATRIX_CELL_H + MATRIX_PAD;
+      const width = (maxBit - minBit + 1) * MATRIX_CELL_W - MATRIX_PAD * 2;
+      const height = MATRIX_CELL_H - MATRIX_PAD * 2;
+      segments.push(`<div class="bm-seg ${selected ? 'selected' : ''} ${conflict ? 'conflict' : ''}" data-action="matrix-select" data-name="${escAttr(sig.name)}" style="left:${left}px;top:${top}px;width:${width}px;height:${height}px;--seg-bg:${bg};--seg-border:${border};--seg-color:${fg}" title="${escAttr(`${sig.name} · ${sig.startBit}|${sig.length} · ${sig.byteOrder === 'intel' ? 'Intel 小端' : 'Motorola 大端'}${sig.multiplex === 'muxed' ? ` · m${sig.muxValue}` : ''}`)}"><span class="bm-seg-label">${esc(sig.name)}</span></div>`);
+    });
+  });
+  const labels = [];
+  for (let byte = 0; byte < dlc; byte++) labels.push(`<span>B${byte}</span>`);
+  return `
+  <div class="bit-matrix" style="--cw:${MATRIX_CELL_W}px;--ch:${MATRIX_CELL_H}px;--lw:38px;--hh:26px">
+    <div class="bm-head">
+      <div class="bm-corner">BIT</div>
+      <div class="bm-bits">${[7, 6, 5, 4, 3, 2, 1, 0].map(b => `<span>${b}</span>`).join('')}</div>
+    </div>
+    <div class="bm-content">
+      <div class="bm-labels">${labels.join('')}</div>
+      <div class="bm-body" style="width:${8 * MATRIX_CELL_W}px;height:${dlc * MATRIX_CELL_H}px">
+        ${rows.join('')}
+        ${segments.join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function matrixPanelTemplate(msg, sig, layout) {
+  if (!sig) {
+    return `
+    <aside class="card matrix-panel">
+      <div class="inspector-head">
+        <div><div class="eyebrow">Layout Controls</div><div class="inspector-title"><h3>布局调整</h3></div></div>
+      </div>
+      <div class="panel-body">
+        <div class="empty-mini" style="padding:22px 12px">当前报文还没有信号。新建信号后，即可拖拽调整其占用的位。</div>
+        <button class="btn btn-primary-soft btn-sm" style="width:100%;margin-top:10px" data-action="add-signal">${ICON.plus}新建信号</button>
+      </div>
+    </aside>`;
+  }
+  const total = msg.dlc * 8;
+  const testSig = { ...sig, __totalBits: total };
+  const canMinus = sig.startBit > 0 && bitsInRange(testSig, sig.startBit - 1, sig.length);
+  const canPlus = sig.startBit < Math.max(0, total - 1) && bitsInRange(testSig, sig.startBit + 1, sig.length);
+  const maxLen = maxLengthAtStart(msg, sig);
+  const pct = total > 0 ? Math.round((layout.used / total) * 100) : 0;
+  const hasIssues = layout.conflictPairs.length > 0 || layout.outOfRange.size > 0;
+  const issueItems = [];
+  layout.conflictPairs.forEach(p => issueItems.push(`${esc(p.a)} 与 ${esc(p.b)} 在 ${formatBitRanges(p.bits)} 重叠`));
+  layout.outOfRange.forEach((bits, name) => issueItems.push(`${esc(name)} 超出 DLC 范围（${bits.length} 位越界）`));
+
+  return `
+  <aside class="card matrix-panel">
+    <div class="inspector-head">
+      <div style="min-width:0">
+        <div class="eyebrow">Layout Controls</div>
+        <div class="inspector-title"><span class="sig-dot lg" style="background:${sig.color}"></span><h3 title="${escAttr(sig.name)}">${esc(sig.name)}</h3></div>
+      </div>
+      ${muxBadge(sig)}
+    </div>
+    <div class="panel-body">
+      <div class="stepper-row">
+        <span>起始位 <em>Start Bit</em></span>
+        <div class="stepper">
+          <button type="button" data-action="step-start" data-delta="-1" ${canMinus ? '' : 'disabled'} title="起始位减 1">−</button>
+          <input type="number" min="0" max="${Math.max(0, total - 1)}" step="1" data-model="signal" data-field="startBit" data-type="int" data-commit="1" data-bind="mx.start" value="${sig.startBit}" aria-label="起始位">
+          <button type="button" data-action="step-start" data-delta="1" ${canPlus ? '' : 'disabled'} title="起始位加 1">+</button>
+        </div>
+      </div>
+      <div class="stepper-row">
+        <span>长度 <em>Length</em></span>
+        <div class="stepper">
+          <button type="button" data-action="step-length" data-delta="-1" ${sig.length > 1 ? '' : 'disabled'} title="长度减 1">−</button>
+          <input type="number" min="1" max="64" step="1" data-model="signal" data-field="length" data-type="int" data-commit="1" data-bind="mx.length" value="${sig.length}" aria-label="长度">
+          <button type="button" data-action="step-length" data-delta="1" ${sig.length < maxLen ? '' : 'disabled'} title="长度加 1">+</button>
+        </div>
+      </div>
+      <div class="field" style="margin-top:2px">
+        <span>字节序 <em class="right">${sig.byteOrder === 'intel' ? '@1 Intel 小端' : '@0 Motorola 大端'}</em></span>
+        <div class="segmented">
+          <button type="button" class="${sig.byteOrder === 'intel' ? 'active' : ''}" data-action="set-byte-order" data-order="intel">Intel · LE</button>
+          <button type="button" class="${sig.byteOrder === 'motorola' ? 'active' : ''}" data-action="set-byte-order" data-order="motorola">Motorola · BE</button>
+        </div>
+      </div>
+      <div class="quick-grid">
+        <button class="btn btn-soft btn-sm" data-action="align-byte" title="将起始位移到当前字节边界">${ICON.target}字节对齐</button>
+        <button class="btn btn-soft btn-sm" data-action="place-free" title="移动到最近的空闲位置">${ICON.move}移至空闲位</button>
+      </div>
+      <div class="hint-box">
+        ${ICON.info}
+        <div>拖拽网格中的信号块可移动起始位；<kbd>←</kbd> <kbd>→</kbd> 微调 1 位，<kbd>↑</kbd> <kbd>↓</kbd> 跨字节移动，<kbd>Esc</kbd> 取消拖拽。</div>
+      </div>
+
+      <div class="panel-divider"></div>
+      <div class="panel-sec-title"><span>布局体检</span><em>LAYOUT CHECK</em></div>
+      ${hasIssues ? `
+      <div class="status-box danger">
+        <b>发现 ${issueItems.length} 个布局问题</b>
+        <ul>${issueItems.map(item => `<li>${item}</li>`).join('')}</ul>
+      </div>` : `
+      <div class="status-box ok"><b>布局有效</b> · 无信号重叠，所有位均在 ${msg.dlc} 字节 DLC 范围内。复用信号（不同 mN）允许共用位。</div>`}
+
+      <div class="panel-divider"></div>
+      <div class="panel-sec-title"><span>报文占用</span><em>${msg.dlc} BYTE · ${total} BIT</em></div>
+      <div class="occ-card">
+        <div class="occ-top"><strong>${pct}%</strong><span>位占用率</span><em>${layout.used} / ${total} bit</em></div>
+        <div class="occ-bar ${hasIssues ? 'warn' : ''}"><i style="width:${pct}%"></i></div>
+        <div class="occ-stats">
+          <div><span>已用位</span><strong>${layout.used}</strong></div>
+          <div><span>空闲位</span><strong>${layout.free}</strong></div>
+          <div><span>冲突对</span><strong>${layout.conflictPairs.length}</strong></div>
+        </div>
+      </div>
+    </div>
+  </aside>`;
+}
+
+function matrixTabTemplate() {
+  const msg = currentMessage();
+  if (!msg) {
+    return emptyStateTemplate('没有可布局的报文', '先在“报文工作台”选择或新建一条报文，再回到信号矩阵调整位布局。', `<button class="btn btn-primary" data-action="add-message">${ICON.plus}新建报文</button>`, ICON.matrix);
+  }
+  const layout = analyzeLayout(msg);
+  const hasIssues = layout.conflictPairs.length > 0 || layout.outOfRange.size > 0;
+  const pct = layout.total > 0 ? Math.round((layout.used / layout.total) * 100) : 0;
+  const sig = currentSignal() || msg.signals[0] || null;
+  const legend = msg.signals.map(s => {
+    const active = s.name === state.selectedSignalName;
+    const conflict = layout.conflictMap.has(s.name) || layout.outOfRange.has(s.name);
+    return `<button type="button" class="legend-chip ${active ? 'active' : ''} ${conflict ? 'conflict' : ''}" data-action="matrix-select" data-name="${escAttr(s.name)}" title="${escAttr(`${s.name} · 起始位 ${s.startBit} · 长度 ${s.length} bit`)}"><i style="background:${s.color}"></i>${esc(s.name)}<span class="lg-start">${s.startBit}|${s.length}</span></button>`;
+  }).join('');
+
+  return `<div class="matrix-grid">
+    <section class="card matrix-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title-row">
+            <h3>信号位布局</h3>
+            <span class="status-pill ${hasIssues ? 'warn' : 'ok'}">${hasIssues ? esc(layoutIssueText(layout)) : '布局有效'}</span>
+          </div>
+          <p class="card-sub">每格代表 1 bit，格内为 DBC 位编号；拖拽信号块移动占位，红色斜纹表示冲突（不同复用值的 mN 信号允许重叠）。</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn btn-soft btn-sm" data-action="auto-arrange" ${msg.signals.length ? '' : 'disabled'} title="按顺序紧凑排列全部信号，复用信号可继续共享位">${ICON.sparkles}自动排布</button>
+        </div>
+      </div>
+      <div class="matrix-meta-row">
+        <div class="legend-inline">
+          <span><b>${esc(msg.name)}</b></span>
+          <span>${msg.dlc} Byte / ${layout.total} bit</span>
+          <span>${msg.signals.length} 个信号</span>
+        </div>
+        <div class="occupancy">
+          <span>位占用</span>
+          <div class="occ-bar ${hasIssues ? 'warn' : ''}"><i style="width:${pct}%"></i></div>
+          <strong>${layout.used} / ${layout.total} bit</strong>
+        </div>
+      </div>
+      <div class="matrix-stage" data-scroll="matrix">${bitMatrixTemplate(msg, layout)}</div>
+      <div class="matrix-legend">
+        <span class="legend-title">信号图例</span>
+        ${legend || '<span class="tx-empty">暂无信号</span>'}
+      </div>
+    </section>
+    ${matrixPanelTemplate(msg, sig, layout)}
+  </div>`;
+}
+
+/* ==========================================================================
+   Dictionary tab
+   ========================================================================== */
+function nodesCardTemplate(doc) {
+  const rows = doc.nodes.map((node, i) => {
+    const color = nodeColor(i);
+    return `
+    <div class="node-row">
+      <span class="node-avatar" style="background:${hexToRgba(color, 0.15)};color:${shadeColor(color, 0.68)};border-color:${hexToRgba(color, 0.34)}">${esc(initials(node.name))}</span>
+      <div class="node-fields">
+        <input class="input" data-model="node" data-index="${i}" data-field="name" data-bind="n.${i}.name" value="${escAttr(node.name)}" spellcheck="false" autocomplete="off" title="节点名称（重命名会同步引用）">
+        <input class="input subtle" data-model="node" data-index="${i}" data-field="comment" data-bind="n.${i}.comment" value="${escAttr(node.comment || '')}" placeholder="节点说明…" autocomplete="off">
+      </div>
+      <button class="icon-btn danger" data-action="remove-node" data-index="${i}" title="删除节点">${ICON.trash}</button>
+    </div>`;
+  }).join('');
+  return `
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title-row"><h3>网络节点</h3><span class="count-badge">${doc.nodes.length}</span><span class="soft-badge">BU_</span></div>
+        <p class="card-sub">编辑 ECU / 节点名称与说明；重命名会自动同步报文发送方、转发节点与信号接收方引用。</p>
+      </div>
+      <button class="btn btn-primary-soft btn-sm" data-action="add-node">${ICON.plus}新建节点</button>
+    </div>
+    <div class="node-list">${rows || '<div class="empty-mini">还没有节点，点击“新建节点”添加第一个 ECU。</div>'}</div>
+  </section>`;
+}
+
+function valueTablesCardTemplate(doc) {
+  const blocks = doc.valueTables.map((table, ti) => {
+    const rows = table.values.map((v, ri) => `
+      <div class="vt-row">
+        <input class="input mono" type="number" step="1" data-model="table" data-ti="${ti}" data-ri="${ri}" data-field="value" data-type="int" data-commit="1" data-bind="t.${ti}.${ri}.value" value="${v.value}" aria-label="原始值" title="原始值">
+        <input class="input" data-model="table" data-ti="${ti}" data-ri="${ri}" data-field="label" data-bind="t.${ti}.${ri}.label" value="${escAttr(v.label)}" placeholder="含义描述" autocomplete="off" aria-label="含义">
+        <button class="icon-btn danger" data-action="remove-table-row" data-ti="${ti}" data-ri="${ri}" title="删除值">${ICON.trash}</button>
+      </div>`).join('');
+    return `
+    <div class="table-block">
+      <div class="table-block-head">
+        <input class="input" data-model="table" data-ti="${ti}" data-field="name" data-bind="t.${ti}.name" value="${escAttr(table.name)}" spellcheck="false" autocomplete="off" title="值表名称">
+        <span class="count-badge">${table.values.length}</span>
+        <button class="icon-btn danger" data-action="remove-table" data-ti="${ti}" title="删除值表">${ICON.trash}</button>
+      </div>
+      <div class="vt-rows">${rows || '<div class="table-empty">暂无枚举值</div>'}</div>
+      <button class="btn btn-soft btn-sm vt-add" data-action="add-table-row" data-ti="${ti}">${ICON.plus}添加值</button>
+    </div>`;
+  }).join('');
+  return `
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title-row"><h3>值表</h3><span class="count-badge">${doc.valueTables.length}</span><span class="soft-badge">VAL_TABLE_</span></div>
+        <p class="card-sub">维护原始值与语义描述的映射，可用于信号值描述与界面展示。</p>
+      </div>
+      <button class="btn btn-primary-soft btn-sm" data-action="add-table">${ICON.plus}新建值表</button>
+    </div>
+    ${blocks || '<div class="empty-mini">还没有值表，点击“新建值表”添加一张枚举映射表。</div>'}
+  </section>`;
+}
+
+function envCardTemplate(doc) {
+  const rows = doc.envVariables.map((ev, i) => `
+    <div class="env-block">
+      <div class="env-head">
+        <input class="input" data-model="env" data-index="${i}" data-field="name" data-bind="e.${i}.name" value="${escAttr(ev.name)}" spellcheck="false" autocomplete="off" title="环境变量名称">
+        <select class="input" data-model="env" data-index="${i}" data-field="type" data-bind="e.${i}.type" title="环境变量类型">
+          <option value="integer" ${ev.type === 'integer' ? 'selected' : ''}>Integer</option>
+          <option value="float" ${ev.type === 'float' ? 'selected' : ''}>Float</option>
+        </select>
+        <button class="icon-btn danger" data-action="remove-env" data-index="${i}" title="删除环境变量">${ICON.trash}</button>
+      </div>
+      <div class="env-grid">
+        <label class="field"><span>最小值</span><input class="input mono" type="number" step="any" data-model="env" data-index="${i}" data-field="min" data-type="float" data-commit="1" data-bind="e.${i}.min" value="${fmtNum(ev.min)}"></label>
+        <label class="field"><span>最大值</span><input class="input mono" type="number" step="any" data-model="env" data-index="${i}" data-field="max" data-type="float" data-commit="1" data-bind="e.${i}.max" value="${fmtNum(ev.max)}"></label>
+        <label class="field"><span>单位</span><input class="input" data-model="env" data-index="${i}" data-field="unit" data-bind="e.${i}.unit" value="${escAttr(ev.unit || '')}" placeholder="unit" autocomplete="off"></label>
+        <label class="field"><span>初始值</span><input class="input mono" type="number" step="any" data-model="env" data-index="${i}" data-field="initial" data-type="float" data-commit="1" data-bind="e.${i}.initial" value="${fmtNum(ev.initial)}"></label>
+      </div>
+      <div class="env-comment">
+        <input class="input" data-model="env" data-index="${i}" data-field="comment" data-bind="e.${i}.comment" value="${escAttr(ev.comment || '')}" placeholder="环境变量说明…" autocomplete="off">
+      </div>
+    </div>`).join('');
+  return `
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title-row"><h3>环境变量</h3><span class="count-badge">${doc.envVariables.length}</span><span class="soft-badge">EV_</span></div>
+        <p class="card-sub">定义总线环境变量、取值范围、单位与初始值。</p>
+      </div>
+      <button class="btn btn-primary-soft btn-sm" data-action="add-env">${ICON.plus}新建变量</button>
+    </div>
+    <div class="env-list">${rows || '<div class="empty-mini">还没有环境变量，点击“新建变量”添加。</div>'}</div>
+  </section>`;
+}
+
+function groupsCardTemplate(doc) {
+  const rows = doc.signalGroups.map((group, i) => {
+    const msgExists = doc.messages.some(m => Number(m.id) === Number(group.messageId));
+    const options = doc.messages.map(m => `<option value="${Number(m.id)}" ${Number(m.id) === Number(group.messageId) ? 'selected' : ''}>${esc(m.name)} · ${formatId(m.id)}</option>`).join('')
+      + (!msgExists ? `<option value="${Number(group.messageId)}" selected>未知报文 · ${formatId(group.messageId)}</option>` : '');
+    return `
+    <div class="group-block">
+      <div class="group-head">
+        <input class="input gname" data-model="group" data-index="${i}" data-field="name" data-bind="g.${i}.name" value="${escAttr(group.name)}" spellcheck="false" autocomplete="off" title="信号组名称">
+        <select class="input" data-model="group" data-index="${i}" data-field="messageId" data-bind="g.${i}.msg" title="所属报文">${options || '<option value="0">暂无报文</option>'}</select>
+        <input class="input greps mono" type="number" min="0" step="1" data-model="group" data-index="${i}" data-field="repetitions" data-type="int" data-commit="1" data-bind="g.${i}.reps" value="${group.repetitions}" title="重复次数 Repetitions" aria-label="Repetitions">
+        <button class="icon-btn danger" data-action="remove-group" data-index="${i}" title="删除信号组">${ICON.trash}</button>
+      </div>
+      <div class="group-signals">
+        <input class="input" data-model="group" data-index="${i}" data-field="signals" data-commit="1" data-bind="g.${i}.signals" value="${escAttr((group.signals || []).join(', '))}" placeholder="信号名称，以逗号分隔" autocomplete="off" title="信号列表，以逗号分隔">
+      </div>
+    </div>`;
+  }).join('');
+  return `
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title-row"><h3>信号组</h3><span class="count-badge">${doc.signalGroups.length}</span><span class="soft-badge">SIG_GROUP_</span></div>
+        <p class="card-sub">将同一报文内的相关信号组织为分组，用于批量解析与复用。</p>
+      </div>
+      <button class="btn btn-primary-soft btn-sm" data-action="add-group">${ICON.plus}新建分组</button>
+    </div>
+    <div class="group-list">${rows || '<div class="empty-mini">还没有信号组，点击“新建分组”添加。</div>'}</div>
+  </section>`;
+}
+
+function attrDefsCardTemplate(doc) {
+  const rows = doc.attributeDefs.map(def => {
+    const range = def.valueType === 'ENUM'
+      ? (def.enumValues || []).join(' / ')
+      : (def.min !== undefined && def.max !== undefined ? `${fmtNum(def.min)} – ${fmtNum(def.max)}` : '');
+    return `<div class="attr-def"><span class="attr-def-name">${esc(def.name)}</span><span class="attr-def-type"><b>${esc(def.objectType)}</b> · ${esc(def.valueType)}${range ? ' · ' + esc(range) : ''}</span></div>`;
+  }).join('');
+  return `
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title-row"><h3>属性定义</h3><span class="count-badge">${doc.attributeDefs.length}</span><span class="soft-badge">BA_DEF_</span></div>
+        <p class="card-sub">当前模型中的属性定义与默认值；周期的编辑位于每条报文的定义卡片，显示格式位于信号检查器。</p>
+      </div>
+    </div>
+    <div class="attr-def-list">${rows || '<div class="empty-mini">尚未定义属性。</div>'}</div>
+  </section>`;
+}
+
+function dictionaryTabTemplate() {
+  const doc = state.doc;
+  return `<div class="dict-grid">
+    <div class="dict-col">
+      ${nodesCardTemplate(doc)}
+      ${groupsCardTemplate(doc)}
+    </div>
+    <div class="dict-col">
+      ${valueTablesCardTemplate(doc)}
+      ${envCardTemplate(doc)}
+      ${attrDefsCardTemplate(doc)}
+    </div>
+  </div>`;
+}
+
+/* ==========================================================================
+   Source tab
+   ========================================================================== */
+const DBC_TOKEN_RE = /("(?:[^"\\]|\\.)*")|\b(VERSION|NS_|BS_|BU_|BO_|SG_|VAL_TABLE_|EV_|CM_|BA_DEF_DEF_|BA_DEF_|BA_|VAL_|SIG_VALTYPE_|SIG_GROUP_|BO_TX_BU_)\b|(-?\b\d+(?:\.\d+)?\b)/g;
+function highlightDbcLine(line) {
+  let out = '';
+  let last = 0;
+  let match;
+  DBC_TOKEN_RE.lastIndex = 0;
+  while ((match = DBC_TOKEN_RE.exec(line))) {
+    out += esc(line.slice(last, match.index));
+    const cls = match[1] ? 'tok-str' : match[2] ? 'tok-key' : 'tok-num';
+    out += `<span class="${cls}">${esc(match[0])}</span>`;
+    last = DBC_TOKEN_RE.lastIndex;
+  }
+  out += esc(line.slice(last));
+  return out || ' ';
+}
+
+function sourceTabTemplate() {
+  const doc = state.doc;
+  const src = serializeDbc(doc);
+  const lines = src.replace(/\n$/, '').split('\n');
+  const lineHtml = lines.map((line, index) => `<div class="code-line"><span class="ln">${index + 1}</span><span class="lc">${highlightDbcLine(line)}</span></div>`).join('');
+  const baud = Number(doc.bitTiming?.baudrate) || 0;
+  const signalCount = totalSignalCount(doc);
+  const checks = [
+    ['报文与信号 BO_ / SG_', doc.messages.length > 0 && signalCount > 0],
+    ['注释 CM_', Boolean(doc.comment) || doc.nodes.some(n => n.comment) || doc.messages.some(m => m.comment || m.signals.some(s => s.comment))],
+    ['属性 BA_DEF_ / BA_', doc.attributeDefs.length > 0],
+    ['值描述 VAL_', doc.messages.some(m => m.signals.some(s => s.valueDescriptions.length > 0))],
+    ['信号组 SIG_GROUP_', doc.signalGroups.length > 0],
+    ['多路复用 / 浮点类型', doc.messages.some(m => m.signals.some(s => s.multiplex !== 'none' || s.valueType !== 'integer'))]
+  ];
+  return `<div class="source-grid">
+    <section class="card source-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title-row"><h3>DBC 源码预览</h3><span class="soft-badge">${esc(state.fileName)}</span></div>
+          <p class="card-sub">由当前模型实时生成，包含 VERSION、NS_、BS_、BU_、BO_、SG_、CM_、BA_、VAL_、SIG_VALTYPE_、SIG_GROUP_ 与 BO_TX_BU_ 语句。</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn btn-soft btn-sm" data-action="copy-source">${ICON.copy}复制源码</button>
+          <button class="btn btn-primary btn-sm" data-action="export">${ICON.download}导出 DBC</button>
+        </div>
+      </div>
+      <div class="code-shell">
+        <div class="code-top">
+          <span class="code-dots"><i></i><i></i><i></i></span>
+          <span class="code-file">${esc(state.fileName)}</span>
+          <span class="code-meta">${lines.length} 行 · UTF-8 · 实时预览</span>
+        </div>
+        <div class="code-scroll" data-scroll="code"><div class="code-lines">${lineHtml}</div></div>
+      </div>
+    </section>
+    <aside class="card source-side">
+      <h3>导出摘要</h3>
+      <p class="card-sub">模型中的所有字段都会写入导出的 DBC 文件。</p>
+      <div class="summary-list">
+        <div class="summary-row"><span>版本 / 波特率</span><strong>${esc(doc.version)} · ${fmtNum(baud)}</strong></div>
+        <div class="summary-row"><span>报文 / 信号</span><strong>${doc.messages.length} / ${signalCount}</strong></div>
+        <div class="summary-row"><span>节点</span><strong>${doc.nodes.length}</strong></div>
+        <div class="summary-row"><span>值表 / 环境变量</span><strong>${doc.valueTables.length} / ${doc.envVariables.length}</strong></div>
+        <div class="summary-row"><span>信号组</span><strong>${doc.signalGroups.length}</strong></div>
+        <div class="summary-row" style="border-bottom:0"><span>源码行数</span><strong>${lines.length}</strong></div>
+      </div>
+      <div class="check-title">文件包含</div>
+      <ul class="check-list">
+        ${checks.map(([label, ok]) => `<li>${ok ? ICON.check : `<span style="width:12px;height:12px;display:inline-block;border:1px solid #DCE4EF;border-radius:3px;flex:none"></span>`}<span style="color:${ok ? '#56657A' : '#A0ADBD'}">${label}</span></li>`).join('')}
+      </ul>
+      <button class="btn btn-primary" data-action="export">${ICON.download}导出 ${esc(state.fileName)}</button>
+      <button class="btn btn-soft" style="margin-top:7px" data-action="copy-source">${ICON.copy}复制完整源码</button>
+      <p class="source-note">提示：导出的 .dbc 文件可直接重新导入本页面进行验证；导入与导出都基于 DBC.Parser 模型字段。</p>
+    </aside>
+  </div>`;
+}
+
+/* ==========================================================================
+   App shell / render
+   ========================================================================== */
+function tabContentTemplate() {
+  switch (state.activeTab) {
+    case 'matrix': return matrixTabTemplate();
+    case 'dictionary': return dictionaryTabTemplate();
+    case 'source': return sourceTabTemplate();
+    default: return workspaceTabTemplate();
+  }
+}
+
+function buildAppTemplate() {
+  return `${topbarTemplate()}
+  <div class="shell">
+    ${sidebarTemplate()}
+    <main class="main">
+      ${workspaceHeaderTemplate()}
+      <div class="tab-body" data-scroll="tabbody"><div class="tab-body-inner">${tabContentTemplate()}</div></div>
+    </main>
+  </div>`;
+}
+
+function render(resetKeys = []) {
+  normalizeSelection();
+  const app = $('#app');
+  const active = document.activeElement;
+  let focus = null;
+  if (active && active.dataset && active.dataset.bind && app.contains(active)) {
+    focus = {
+      key: active.dataset.bind,
+      start: typeof active.selectionStart === 'number' ? active.selectionStart : null,
+      end: typeof active.selectionEnd === 'number' ? active.selectionEnd : null
+    };
+  }
+  const scrollState = {};
+  $$('[data-scroll]', app).forEach(el => { scrollState[el.dataset.scroll] = { top: el.scrollTop, left: el.scrollLeft }; });
+  app.innerHTML = buildAppTemplate();
+  const reset = new Set(resetKeys);
+  $$('[data-scroll]', app).forEach(el => {
+    const key = el.dataset.scroll;
+    if (!reset.has(key) && scrollState[key]) {
+      el.scrollTop = scrollState[key].top;
+      el.scrollLeft = scrollState[key].left;
+    }
+  });
+  if (state.focusTarget) {
+    const target = findByBind(app, state.focusTarget);
+    state.focusTarget = null;
+    if (target) {
+      target.focus({ preventScroll: false });
+      if (typeof target.select === 'function' && target.tagName === 'INPUT') target.select();
+    }
+  } else if (focus && !reset.size) {
+    const restored = findByBind(app, focus.key);
+    if (restored) {
+      restored.focus({ preventScroll: true });
+      if (focus.start !== null && typeof restored.setSelectionRange === 'function') {
+        try { restored.setSelectionRange(focus.start, focus.end ?? focus.start); } catch (_) { /* noop */ }
+      }
+    }
+  }
+}
+/* ==========================================================================
+   Field editing
+   ========================================================================== */
+function readNumber(el) {
+  const raw = String(el.value ?? '').trim();
+  if (raw === '') return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+function findByBind(root, key) {
+  return Array.from(root.querySelectorAll('[data-bind]')).find(el => el.dataset.bind === key) || null;
+}
+function renameNodeReferences(doc, oldName, newName) {
+  doc.messages.forEach(msg => {
+    if (msg.sender === oldName) msg.sender = newName;
+    msg.transmitters = (msg.transmitters || []).map(n => n === oldName ? newName : n);
+    msg.signals.forEach(sig => {
+      sig.receivers = (sig.receivers || []).map(r => r === oldName ? newName : r);
+      sig.receivers = [...new Set(sig.receivers)];
+    });
+  });
+  doc.envVariables.forEach(ev => {
+    ev.nodes = (ev.nodes || []).map(n => n === oldName ? newName : n);
+  });
+}
+
+function applyField(el) {
+  const model = el.dataset.model;
+  const field = el.dataset.field;
+  const doc = state.doc;
+
+  if (model === 'ui') {
+    if (field === 'search') {
+      if (state.search === el.value) return false;
+      state.search = el.value;
+      return true;
+    }
+    return false;
+  }
+
+  if (model === 'message') {
+    const msg = currentMessage();
+    if (!msg) return false;
+    if (field === 'name') {
+      const v = sanitizeIdent(el.value);
+      if (!v || v === msg.name) return false;
+      msg.name = v;
+      return true;
+    }
+    if (field === 'id') {
+      const id = parseIdInput(el.value);
+      if (id === null) return false;
+      if (id === Number(msg.id)) return false;
+      if (doc.messages.some(m => m !== msg && Number(m.id) === id)) return false;
+      const oldId = Number(msg.id);
+      msg.id = id;
+      doc.signalGroups.forEach(g => { if (Number(g.messageId) === oldId) g.messageId = id; });
+      state.selectedMessageId = id;
+      return true;
+    }
+    if (field === 'dlc') {
+      const n = readNumber(el);
+      if (n === null) return false;
+      const v = clampInt(n, 0, 64, msg.dlc);
+      if (v === msg.dlc) return false;
+      msg.dlc = v;
+      return true;
+    }
+    if (field === 'sender') {
+      if (el.value === msg.sender) return false;
+      msg.sender = el.value;
+      return true;
+    }
+    if (field === 'comment') {
+      if (el.value === (msg.comment || '')) return false;
+      msg.comment = el.value;
+      return true;
+    }
+    if (field === 'cycle') {
+      const raw = String(el.value ?? '').trim();
+      if (raw === '') {
+        if (msg.attrs.GenMsgCycleTime === undefined) return false;
+        delete msg.attrs.GenMsgCycleTime;
+        return true;
+      }
+      const n = readNumber(el);
+      if (n === null || n < 0) return false;
+      const value = fmtNumFixed(n);
+      if (msg.attrs.GenMsgCycleTime === value) return false;
+      msg.attrs.GenMsgCycleTime = value;
+      return true;
+    }
+    return false;
+  }
+
+  if (model === 'signal') {
+    const msg = currentMessage();
+    const sig = currentSignal();
+    if (!msg || !sig) return false;
+    const total = msg.dlc * 8;
+    switch (field) {
+      case 'name': {
+        const v = sanitizeIdent(el.value);
+        if (!v || v === sig.name) return false;
+        if (msg.signals.some(s => s !== sig && s.name === v)) return false;
+        const oldName = sig.name;
+        sig.name = v;
+        state.selectedSignalName = v;
+        doc.signalGroups.forEach(g => {
+          if (Number(g.messageId) === Number(msg.id)) g.signals = (g.signals || []).map(n => n === oldName ? v : n);
+        });
+        return true;
+      }
+      case 'startBit': {
+        const n = readNumber(el);
+        if (n === null) return false;
+        const v = clampInt(n, 0, Math.max(0, total - 1), sig.startBit);
+        if (v === sig.startBit) return false;
+        sig.startBit = v;
+        return true;
+      }
+      case 'length': {
+        const n = readNumber(el);
+        if (n === null) return false;
+        const v = clampInt(n, 1, 64, sig.length);
+        if (v === sig.length) return false;
+        sig.length = v;
+        return true;
+      }
+      case 'muxValue': {
+        const n = readNumber(el);
+        if (n === null) return false;
+        const v = clampInt(n, 0, 255, sig.muxValue);
+        if (v === sig.muxValue) return false;
+        sig.muxValue = v;
+        return true;
+      }
+      case 'factor':
+      case 'offset':
+      case 'min':
+      case 'max': {
+        const n = readNumber(el);
+        if (n === null) return false;
+        if (sig[field] === n) return false;
+        sig[field] = n;
+        return true;
+      }
+      case 'unit':
+        if (el.value === (sig.unit || '')) return false;
+        sig.unit = el.value;
+        return true;
+      case 'comment':
+        if (el.value === (sig.comment || '')) return false;
+        sig.comment = el.value;
+        return true;
+      case 'multiplex': {
+        const v = el.value;
+        if (!['none', 'mux', 'muxed'].includes(v) || v === sig.multiplex) return false;
+        sig.multiplex = v;
+        if (v !== 'muxed') sig.muxValue = 0;
+        return true;
+      }
+      case 'valueType': {
+        const v = el.value;
+        if (!['integer', 'float', 'double'].includes(v) || v === sig.valueType) return false;
+        sig.valueType = v;
+        return true;
+      }
+      case 'displayFormat': {
+        const v = el.value;
+        if (!['Dec', 'Hex', 'Bin'].includes(v)) return false;
+        if ((sig.attrs.DisplayFormat || 'Dec') === v && sig.attrs.DisplayFormat === v) return false;
+        sig.attrs.DisplayFormat = v;
+        return true;
+      }
+      case 'valueDescValue': {
+        const index = Number(el.dataset.index);
+        const row = sig.valueDescriptions[index];
+        if (!row) return false;
+        const n = readNumber(el);
+        if (n === null) return false;
+        const v = Math.trunc(n);
+        if (row.value === v) return false;
+        row.value = v;
+        return true;
+      }
+      case 'valueDescLabel': {
+        const index = Number(el.dataset.index);
+        const row = sig.valueDescriptions[index];
+        if (!row) return false;
+        if (row.label === el.value) return false;
+        row.label = el.value;
+        return true;
+      }
+      default:
+        return false;
+    }
+  }
+
+  if (model === 'node') {
+    const index = Number(el.dataset.index);
+    const node = doc.nodes[index];
+    if (!node) return false;
+    if (field === 'name') {
+      const v = sanitizeIdent(el.value);
+      if (!v || v === node.name) return false;
+      if (doc.nodes.some((n, i) => i !== index && n.name === v)) return false;
+      const oldName = node.name;
+      node.name = v;
+      renameNodeReferences(doc, oldName, v);
+      return true;
+    }
+    if (field === 'comment') {
+      if (el.value === (node.comment || '')) return false;
+      node.comment = el.value;
+      return true;
+    }
+    return false;
+  }
+
+  if (model === 'table') {
+    const ti = Number(el.dataset.ti);
+    const ri = Number(el.dataset.ri);
+    const table = doc.valueTables[ti];
+    if (!table) return false;
+    if (field === 'name') {
+      const v = sanitizeIdent(el.value);
+      if (!v || v === table.name) return false;
+      if (doc.valueTables.some((t, i) => i !== ti && t.name === v)) return false;
+      table.name = v;
+      return true;
+    }
+    const row = table.values[ri];
+    if (!row) return false;
+    if (field === 'value') {
+      const n = readNumber(el);
+      if (n === null) return false;
+      const v = Math.trunc(n);
+      if (row.value === v) return false;
+      row.value = v;
+      return true;
+    }
+    if (field === 'label') {
+      if (row.label === el.value) return false;
+      row.label = el.value;
+      return true;
+    }
+    return false;
+  }
+
+  if (model === 'env') {
+    const index = Number(el.dataset.index);
+    const ev = doc.envVariables[index];
+    if (!ev) return false;
+    switch (field) {
+      case 'name': {
+        const v = sanitizeIdent(el.value);
+        if (!v || v === ev.name) return false;
+        if (doc.envVariables.some((e, i) => i !== index && e.name === v)) return false;
+        ev.name = v;
+        return true;
+      }
+      case 'type': {
+        const v = el.value === 'float' ? 'float' : 'integer';
+        if (ev.type === v) return false;
+        ev.type = v;
+        return true;
+      }
+      case 'min':
+      case 'max':
+      case 'initial': {
+        const n = readNumber(el);
+        if (n === null) return false;
+        if (ev[field] === n) return false;
+        ev[field] = n;
+        return true;
+      }
+      case 'unit':
+        if (el.value === (ev.unit || '')) return false;
+        ev.unit = el.value;
+        return true;
+      case 'comment':
+        if (el.value === (ev.comment || '')) return false;
+        ev.comment = el.value;
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  if (model === 'group') {
+    const index = Number(el.dataset.index);
+    const group = doc.signalGroups[index];
+    if (!group) return false;
+    switch (field) {
+      case 'name': {
+        const v = sanitizeIdent(el.value);
+        if (!v || v === group.name) return false;
+        if (doc.signalGroups.some((g, i) => i !== index && g.name === v)) return false;
+        group.name = v;
+        return true;
+      }
+      case 'messageId': {
+        const v = Number(el.value) >>> 0;
+        if (Number(group.messageId) === v) return false;
+        group.messageId = v;
+        return true;
+      }
+      case 'repetitions': {
+        const n = readNumber(el);
+        if (n === null) return false;
+        const v = clampInt(n, 0, 9999, group.repetitions);
+        if (v === group.repetitions) return false;
+        group.repetitions = v;
+        return true;
+      }
+      case 'signals': {
+        const v = String(el.value || '').split(/[,\s]+/).map(s => sanitizeIdent(s)).filter(Boolean);
+        const old = (group.signals || []).join(',');
+        const next = [...new Set(v)].join(',');
+        if (old === next) return false;
+        group.signals = [...new Set(v)];
+        return true;
+      }
+      default:
+        return false;
+    }
+  }
+
+  return false;
+}
+
+/* ==========================================================================
+   Toast / import / export / clipboard
+   ========================================================================== */
+function showToast(message, type = 'info') {
+  const root = $('#toast');
+  if (!root) return;
+  const icon = type === 'success' ? ICON.check : type === 'error' ? ICON.alert : ICON.info;
+  root.innerHTML = `<div class="toast-inner ${type}">${icon}<span>${esc(message)}</span></div>`;
+  root.classList.add('show');
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => root.classList.remove('show'), 3400);
+}
+
+function ensureDbcFileName(name) {
+  const base = String(name || 'database.dbc').replace(/[\\/:*?"<>|]/g, '_');
+  return /\.dbc$/i.test(base) ? base : base + '.dbc';
+}
+
+function exportDbc() {
+  try {
+    const src = serializeDbc(state.doc);
+    const fileName = ensureDbcFileName(state.fileName);
+    const blob = new Blob([src], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    state.dirty = false;
+    render();
+    showToast(`已导出 ${fileName} · ${state.doc.messages.length} 报文 / ${totalSignalCount(state.doc)} 信号`, 'success');
+  } catch (err) {
+    showToast('导出失败：' + (err?.message || '无法生成 DBC 文件'), 'error');
+  }
+}
+
+async function copySource() {
+  const src = serializeDbc(state.doc);
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(src);
+      ok = true;
+    }
+  } catch (_) { ok = false; }
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = src;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch (_) { ok = false; }
+  }
+  if (ok) showToast('DBC 源码已复制到剪贴板', 'success');
+  else showToast('复制失败，请手动选择源码文本复制', 'error');
+}
+
+function importFile(file) {
+  if (!file) return;
+  if (file.size > 12 * 1024 * 1024) {
+    showToast('文件过大（超过 12 MB），无法导入', 'error');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const doc = parseDbc(String(reader.result ?? ''));
+      state.doc = doc;
+      state.fileName = file.name || 'imported.dbc';
+      state.dirty = false;
+      state.search = '';
+      state.activeTab = 'workspace';
+      state.drag = null;
+      state.selectedMessageId = doc.messages[0]?.id ?? null;
+      state.selectedSignalName = doc.messages[0]?.signals[0]?.name ?? null;
+      render(RESET_TAB_KEYS);
+      showToast(`已导入 ${state.fileName} · ${doc.messages.length} 报文 / ${totalSignalCount(doc)} 信号 / ${doc.nodes.length} 节点`, 'success');
+    } catch (err) {
+      showToast('导入失败：' + (err?.message || '无法解析该 DBC 文件'), 'error');
+    }
+  };
+  reader.onerror = () => showToast('导入失败：文件读取错误', 'error');
+  reader.readAsText(file, 'utf-8');
+}
+
+/* ==========================================================================
+   Matrix drag
+   ========================================================================== */
+function finishDrag(cancel) {
+  const drag = state.drag;
+  if (!drag) return;
+  state.drag = null;
+  document.body.style.cursor = '';
+  if (cancel) {
+    drag.sig.startBit = drag.origStartBit;
+    state.dirty = drag.wasDirty;
+  } else if (drag.moved) {
+    markDirty();
+  }
+  render();
+}
+
+function startSignalDrag(e) {
+  if (e.button !== 0 || state.activeTab !== 'matrix') return;
+  const seg = e.target.closest('.bm-seg');
+  if (!seg) return;
+  const msg = currentMessage();
+  const sig = msg ? findSignal(msg, seg.dataset.name) : null;
+  if (!msg || !sig) return;
+  const body = seg.closest('.bm-body');
+  if (!body) return;
+
+  e.preventDefault();
+  const rect = body.getBoundingClientRect();
+  const cellW = rect.width / 8;
+  const cellH = rect.height / Math.max(1, msg.dlc);
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const col = clampInt(Math.floor(x / cellW), 0, 7);
+  const row = clampInt(Math.floor(y / cellH), 0, Math.max(0, msg.dlc - 1));
+  const numeric = row * 8 + (7 - col);
+  const bits = signalBits(sig);
+  let offset = bits.indexOf(numeric);
+  if (offset < 0) offset = 0;
+
+  state.selectedSignalName = sig.name;
+  state.drag = {
+    sig, msg, pointerId: e.pointerId, offset,
+    origStartBit: sig.startBit, moved: false,
+    wasDirty: state.dirty,
+    startX: e.clientX, startY: e.clientY
+  };
+  document.body.style.cursor = 'grabbing';
+  render();
+}
+
+function onSignalDragMove(e) {
+  const drag = state.drag;
+  if (!drag) return;
+  if (drag.pointerId !== undefined && e.pointerId !== undefined && drag.pointerId !== e.pointerId) return;
+  if (!drag.moved) {
+    if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 3) return;
+    drag.moved = true;
+  }
+  const body = $('.bm-body');
+  if (!body || drag.msg.dlc <= 0) return;
+  const rect = body.getBoundingClientRect();
+  const cellW = rect.width / 8;
+  const cellH = rect.height / drag.msg.dlc;
+  const col = clampInt(Math.floor((e.clientX - rect.left) / cellW), 0, 7);
+  const row = clampInt(Math.floor((e.clientY - rect.top) / cellH), 0, drag.msg.dlc - 1);
+  const numeric = row * 8 + (7 - col);
+  const newStart = numeric - drag.offset;
+  if (newStart === drag.sig.startBit) return;
+  const total = drag.msg.dlc * 8;
+  if (!bitsInRange({ ...drag.sig, __totalBits: total }, newStart, drag.sig.length)) return;
+  drag.sig.startBit = newStart;
+  markDirty();
+  render();
+}
+
+/* ==========================================================================
+   Actions
+   ========================================================================== */
+function nextMessageId() {
+  const used = new Set(state.doc.messages.map(m => Number(m.id)));
+  for (let candidate = 0x100; candidate <= 0x7F0; candidate += 0x10) {
+    if (!used.has(candidate)) return candidate;
+  }
+  let candidate = 0x800;
+  while (used.has(candidate)) candidate++;
+  return candidate >>> 0;
+}
+function uniqueName(existing, base) {
+  if (!existing.includes(base)) return base;
+  let n = 2;
+  while (existing.includes(`${base}_${n}`)) n++;
+  return `${base}_${n}`;
+}
+function findMessageIndex(id) {
+  return state.doc.messages.findIndex(m => Number(m.id) === Number(id));
+}
+
+function handleAction(action, el) {
+  const doc = state.doc;
+  const msg = currentMessage();
+  const sig = currentSignal();
+
+  switch (action) {
+    case 'select-message': {
+      selectMessageById(Number(el.dataset.id));
+      return;
+    }
+    case 'set-tab': {
+      const tab = el.dataset.tab;
+      if (!['workspace', 'matrix', 'dictionary', 'source'].includes(tab) || tab === state.activeTab) return;
+      state.activeTab = tab;
+      render(RESET_TAB_KEYS);
+      return;
+    }
+    case 'import': {
+      $('#fileInput').click();
+      return;
+    }
+    case 'export': {
+      exportDbc();
+      return;
+    }
+    case 'load-demo': {
+      if (!confirm('重新载入内置示例将丢弃当前未导出的修改，继续吗？')) return;
+      state.doc = createDemoDoc();
+      state.fileName = 'sample.dbc';
+      state.dirty = false;
+      state.selectedMessageId = 256;
+      state.selectedSignalName = 'EngineSpeed';
+      state.activeTab = 'workspace';
+      state.search = '';
+      state.drag = null;
+      render(RESET_TAB_KEYS);
+      showToast('已重新载入内置示例数据', 'info');
+      return;
+    }
+    case 'clear-search': {
+      state.search = '';
+      state.focusTarget = 'search';
+      render();
+      return;
+    }
+    case 'add-message': {
+      const id = nextMessageId();
+      const name = uniqueName(doc.messages.map(m => m.name), 'NewMessage');
+      const sender = doc.nodes[0]?.name || 'Vector__XXX';
+      const newMsg = {
+        id, name, dlc: 8, sender, comment: '', transmitters: [sender],
+        attrs: { GenMsgCycleTime: '100' }, signals: []
+      };
+      doc.messages.push(newMsg);
+      state.selectedMessageId = id;
+      state.selectedSignalName = null;
+      state.activeTab = 'workspace';
+      state.search = '';
+      state.focusTarget = 'm.name';
+      markDirty();
+      render(RESET_TAB_KEYS);
+      showToast(`已新建报文 ${name} · ${formatId(id)}`, 'success');
+      return;
+    }
+    case 'duplicate-message': {
+      if (!msg) return;
+      const id = nextMessageId();
+      const copy = deepClone(msg);
+      copy.id = id;
+      copy.name = uniqueName(doc.messages.map(m => m.name), msg.name + '_Copy');
+      copy.comment = msg.comment || '';
+      const index = findMessageIndex(msg.id);
+      doc.messages.splice(index + 1, 0, copy);
+      state.selectedMessageId = id;
+      state.selectedSignalName = copy.signals[0]?.name || null;
+      state.activeTab = 'workspace';
+      markDirty();
+      render(RESET_TAB_KEYS);
+      showToast(`已复制为 ${copy.name} · ${formatId(id)}`, 'success');
+      return;
+    }
+    case 'delete-message': {
+      if (!msg) return;
+      if (!confirm(`删除报文 ${msg.name}（${formatId(msg.id)}）及其 ${msg.signals.length} 个信号？`)) return;
+      const index = findMessageIndex(msg.id);
+      doc.messages.splice(index, 1);
+      doc.signalGroups = doc.signalGroups.filter(g => Number(g.messageId) !== Number(msg.id));
+      const next = doc.messages[Math.min(index, doc.messages.length - 1)] || null;
+      state.selectedMessageId = next ? next.id : null;
+      state.selectedSignalName = next?.signals[0]?.name || null;
+      markDirty();
+      render(RESET_TAB_KEYS);
+      showToast(`已删除报文 ${msg.name}`, 'info');
+      return;
+    }
+    case 'add-signal': {
+      if (!msg) return;
+      const name = uniqueName(msg.signals.map(s => s.name), 'NewSignal');
+      const total = msg.dlc * 8;
+      const length = Math.min(8, Math.max(1, total || 1));
+      const probe = mkSig(name, 0, length);
+      const freeStart = findFreeStart(msg, probe, msg.signals, null);
+      const start = freeStart === null ? 0 : freeStart;
+      const receivers = msg.sender && msg.sender !== 'Vector__XXX' ? [msg.sender] : [];
+      const color = SIGNAL_COLORS[totalSignalCount(doc) % SIGNAL_COLORS.length];
+      msg.signals.push(mkSig(name, start, length, { receivers, color }));
+      state.selectedSignalName = name;
+      state.focusTarget = state.activeTab === 'workspace' ? 's.name' : null;
+      markDirty();
+      render(state.activeTab === 'workspace' ? ['inspector', 'sigtable'] : ['matrix']);
+      showToast(`已新建信号 ${name}，可在右侧或信号矩阵中调整属性`, 'success');
+      return;
+    }
+    case 'delete-signal': {
+      if (!msg || !sig) return;
+      if (!confirm(`删除信号 ${sig.name}？`)) return;
+      const index = msg.signals.findIndex(s => s === sig);
+      msg.signals.splice(index, 1);
+      doc.signalGroups.forEach(g => {
+        if (Number(g.messageId) === Number(msg.id)) g.signals = (g.signals || []).filter(n => n !== sig.name);
+      });
+      const next = msg.signals[Math.min(index, msg.signals.length - 1)] || null;
+      state.selectedSignalName = next ? next.name : null;
+      markDirty();
+      render(['inspector', 'sigtable', 'matrix']);
+      showToast(`已删除信号 ${sig.name}`, 'info');
+      return;
+    }
+    case 'set-byte-order': {
+      if (!sig) return;
+      const order = el.dataset.order === 'motorola' ? 'motorola' : 'intel';
+      if (sig.byteOrder === order) return;
+      sig.byteOrder = order;
+      markDirty();
+      render();
+      return;
+    }
+    case 'set-signed': {
+      if (!sig) return;
+      const signed = el.dataset.signed === '1';
+      if (sig.signed === signed) return;
+      sig.signed = signed;
+      markDirty();
+      render();
+      return;
+    }
+    case 'toggle-receiver': {
+      if (!sig) return;
+      const nodeName = el.dataset.node;
+      if (!nodeName) return;
+      const set = new Set(sig.receivers || []);
+      if (set.has(nodeName)) set.delete(nodeName); else set.add(nodeName);
+      sig.receivers = Array.from(set);
+      markDirty();
+      render();
+      return;
+    }
+    case 'add-value-desc': {
+      if (!sig) return;
+      const nextValue = sig.valueDescriptions.reduce((max, v) => Math.max(max, Number(v.value) || 0), -1) + 1;
+      sig.valueDescriptions.push({ value: nextValue, label: 'NewValue' });
+      state.focusTarget = `s.v.${sig.valueDescriptions.length - 1}.label`;
+      markDirty();
+      render(['inspector']);
+      return;
+    }
+    case 'remove-value-desc': {
+      if (!sig) return;
+      const index = Number(el.dataset.index);
+      if (!sig.valueDescriptions[index]) return;
+      sig.valueDescriptions.splice(index, 1);
+      markDirty();
+      render(['inspector']);
+      return;
+    }
+    case 'auto-arrange': {
+      if (!msg || !msg.signals.length) return;
+      const result = autoArrange(msg);
+      markDirty();
+      render();
+      if (result.failed) showToast(`有 ${result.failed} 个信号因 DLC 空间不足未能排布，已保留原位置`, 'error');
+      else showToast(`已按紧凑布局重新排列 ${msg.signals.length} 个信号`, 'success');
+      return;
+    }
+    case 'align-byte': {
+      if (!msg || !sig) return;
+      const target = sig.byteOrder === 'intel' ? Math.floor(sig.startBit / 8) * 8 : Math.floor(sig.startBit / 8) * 8 + 7;
+      if (target === sig.startBit) { showToast('当前起始位已按字节对齐', 'info'); return; }
+      if (!bitsInRange({ ...sig, __totalBits: msg.dlc * 8 }, target, sig.length)) { showToast('当前字节边界放不下该信号，无法对齐', 'error'); return; }
+      sig.startBit = target;
+      markDirty();
+      render();
+      showToast(`已将 ${sig.name} 字节对齐到起始位 ${target}`, 'success');
+      return;
+    }
+    case 'place-free': {
+      if (!msg || !sig) return;
+      const others = msg.signals.filter(s => s !== sig);
+      const start = findFreeStart(msg, sig, others, sig.startBit);
+      if (start === null) { showToast('没有足够的空闲位容纳该信号', 'error'); return; }
+      if (start === sig.startBit) { showToast('当前已是最近的空闲位置', 'info'); return; }
+      sig.startBit = start;
+      markDirty();
+      render();
+      showToast(`已将 ${sig.name} 移至空闲起始位 ${start}`, 'success');
+      return;
+    }
+    case 'step-start': {
+      if (!msg || !sig) return;
+      const delta = Number(el.dataset.delta) || 0;
+      const total = msg.dlc * 8;
+      const nextStart = sig.startBit + delta;
+      if (!bitsInRange({ ...sig, __totalBits: total }, nextStart, sig.length)) return;
+      sig.startBit = nextStart;
+      markDirty();
+      render();
+      return;
+    }
+    case 'step-length': {
+      if (!msg || !sig) return;
+      const delta = Number(el.dataset.delta) || 0;
+      const nextLength = sig.length + delta;
+      const total = msg.dlc * 8;
+      if (nextLength < 1 || nextLength > 64 || !bitsInRange({ ...sig, __totalBits: total }, sig.startBit, nextLength)) return;
+      sig.length = nextLength;
+      markDirty();
+      render();
+      return;
+    }
+    case 'matrix-select': {
+      const name = el.dataset.name;
+      if (name) selectSignalByName(name);
+      return;
+    }
+    case 'copy-source': {
+      copySource();
+      return;
+    }
+    case 'add-node': {
+      const name = uniqueName(doc.nodes.map(n => n.name), 'NewNode');
+      doc.nodes.push({ name, comment: '', attrs: {} });
+      state.focusTarget = `n.${doc.nodes.length - 1}.name`;
+      markDirty();
+      render();
+      return;
+    }
+    case 'remove-node': {
+      const index = Number(el.dataset.index);
+      const node = doc.nodes[index];
+      if (!node) return;
+      if (!confirm(`删除节点 ${node.name}？报文发送方会重置为 Vector__XXX，接收方与转发节点中的引用会被移除。`)) return;
+      const oldName = node.name;
+      doc.nodes.splice(index, 1);
+      doc.messages.forEach(m => {
+        if (m.sender === oldName) m.sender = 'Vector__XXX';
+        m.transmitters = (m.transmitters || []).filter(n => n !== oldName);
+        m.signals.forEach(s => { s.receivers = (s.receivers || []).filter(r => r !== oldName); });
+      });
+      doc.envVariables.forEach(ev => { ev.nodes = (ev.nodes || []).filter(n => n !== oldName); });
+      markDirty();
+      render();
+      showToast(`已删除节点 ${oldName}`, 'info');
+      return;
+    }
+    case 'add-table': {
+      const name = uniqueName(doc.valueTables.map(t => t.name), 'NewValueTable');
+      doc.valueTables.push({ name, values: [{ value: 0, label: 'Off' }, { value: 1, label: 'On' }] });
+      state.focusTarget = `t.${doc.valueTables.length - 1}.name`;
+      markDirty();
+      render();
+      return;
+    }
+    case 'remove-table': {
+      const ti = Number(el.dataset.ti);
+      const table = doc.valueTables[ti];
+      if (!table) return;
+      if (!confirm(`删除值表 ${table.name}？`)) return;
+      doc.valueTables.splice(ti, 1);
+      markDirty();
+      render();
+      return;
+    }
+    case 'add-table-row': {
+      const ti = Number(el.dataset.ti);
+      const table = doc.valueTables[ti];
+      if (!table) return;
+      const nextValue = table.values.reduce((max, v) => Math.max(max, Number(v.value) || 0), -1) + 1;
+      table.values.push({ value: nextValue, label: 'NewValue' });
+      state.focusTarget = `t.${ti}.${table.values.length - 1}.label`;
+      markDirty();
+      render();
+      return;
+    }
+    case 'remove-table-row': {
+      const ti = Number(el.dataset.ti);
+      const ri = Number(el.dataset.ri);
+      const table = doc.valueTables[ti];
+      if (!table || !table.values[ri]) return;
+      table.values.splice(ri, 1);
+      markDirty();
+      render();
+      return;
+    }
+    case 'add-env': {
+      const name = uniqueName(doc.envVariables.map(e => e.name), 'NewEnvVar');
+      doc.envVariables.push({
+        name, type: 'integer', min: 0, max: 100, unit: '', initial: 0,
+        index: doc.envVariables.length, access: 'DUMMY_NODE_VECTOR3', nodes: [], comment: '', attrs: {}
+      });
+      state.focusTarget = `e.${doc.envVariables.length - 1}.name`;
+      markDirty();
+      render();
+      return;
+    }
+    case 'remove-env': {
+      const index = Number(el.dataset.index);
+      const ev = doc.envVariables[index];
+      if (!ev) return;
+      if (!confirm(`删除环境变量 ${ev.name}？`)) return;
+      doc.envVariables.splice(index, 1);
+      markDirty();
+      render();
+      return;
+    }
+    case 'add-group': {
+      const name = uniqueName(doc.signalGroups.map(g => g.name), 'NewGroup');
+      const messageId = msg ? msg.id : (doc.messages[0]?.id || 0);
+      doc.signalGroups.push({ messageId, name, repetitions: 1, signals: [] });
+      state.focusTarget = `g.${doc.signalGroups.length - 1}.name`;
+      markDirty();
+      render();
+      return;
+    }
+    case 'remove-group': {
+      const index = Number(el.dataset.index);
+      const group = doc.signalGroups[index];
+      if (!group) return;
+      doc.signalGroups.splice(index, 1);
+      markDirty();
+      render();
+      return;
+    }
+    default:
+      return;
+  }
+}
+
+/* ==========================================================================
+   Events & init
+   ========================================================================== */
+function hasDraggedFiles(event) {
+  const types = event.dataTransfer && event.dataTransfer.types;
+  if (!types) return false;
+  return Array.from(types).includes('Files');
+}
+
+function init() {
+  const app = $('#app');
+  const fileInput = $('#fileInput');
+
+  app.addEventListener('input', e => {
+    const el = e.target.closest('[data-bind]');
+    if (!el) return;
+    if (el.tagName === 'SELECT' || el.dataset.commit === '1') return;
+    const changed = applyField(el);
+    if (changed) {
+      if (el.dataset.model !== 'ui') markDirty();
+      render();
+    }
+  });
+
+  app.addEventListener('change', e => {
+    const el = e.target.closest('[data-bind]');
+    if (!el) return;
+    const changed = applyField(el);
+    if (changed && el.dataset.model !== 'ui') markDirty();
+    render();
+  });
+
+  app.addEventListener('click', e => {
+    const actionEl = e.target.closest('[data-action]');
+    if (!actionEl) return;
+    handleAction(actionEl.dataset.action, actionEl);
+  });
+
+  window.addEventListener('pointerdown', startSignalDrag);
+  window.addEventListener('pointermove', onSignalDragMove);
+  window.addEventListener('pointerup', () => { if (state.drag) finishDrag(false); });
+  window.addEventListener('pointercancel', () => { if (state.drag) finishDrag(true); });
+
+  window.addEventListener('keydown', e => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); exportDbc(); return; }
+    if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); fileInput.click(); return; }
+    if (e.key === 'Escape' && state.drag) { e.preventDefault(); finishDrag(true); return; }
+
+    const active = document.activeElement;
+    const editing = active && (active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
+    if (editing || state.activeTab !== 'matrix') return;
+    const msg = currentMessage();
+    const sig = currentSignal();
+    if (!msg || !sig) return;
+    let startDelta = null;
+    if (e.key === 'ArrowLeft') startDelta = -1;
+    else if (e.key === 'ArrowRight') startDelta = 1;
+    else if (e.key === 'ArrowUp') startDelta = -8;
+    else if (e.key === 'ArrowDown') startDelta = 8;
+    if (startDelta === null) return;
+    const nextStart = sig.startBit + startDelta;
+    if (!bitsInRange({ ...sig, __totalBits: msg.dlc * 8 }, nextStart, sig.length)) return;
+    e.preventDefault();
+    sig.startBit = nextStart;
+    markDirty();
+    render();
+  });
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if (file) importFile(file);
+  });
+
+  window.addEventListener('dragover', e => {
+    if (state.drag || !hasDraggedFiles(e)) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    document.body.classList.add('file-drag');
+  });
+  window.addEventListener('dragleave', e => {
+    if (!e.relatedTarget) document.body.classList.remove('file-drag');
+  });
+  window.addEventListener('drop', e => {
+    if (state.drag || !hasDraggedFiles(e)) return;
+    e.preventDefault();
+    document.body.classList.remove('file-drag');
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) importFile(file);
+  });
+
+  render();
+  window.DBCViewer = {
+    getState: () => state,
+    serialize: () => serializeDbc(state.doc),
+    parse: parseDbc,
+    selectMessage: selectMessageById,
+    selectSignal: selectSignalByName
+  };
+}
+
+init();
+})();
+</script>
+</body>
+</html>
