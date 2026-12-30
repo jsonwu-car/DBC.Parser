@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vector CANdb++ Editor</title>
+<title>DbcStudio</title>
 <style>
 :root {
   --sys-bg: #F0F0F0;
@@ -753,8 +753,9 @@ body {
 .title-left { gap: 10px; padding-left: 0; }
 .title-app-icon {
   width: 30px; height: 30px; border-radius: 8px; border: 0;
-  background: linear-gradient(135deg, #F04444 0%, #C51019 100%);
-  box-shadow: 0 6px 14px -4px rgba(220, 38, 38, .55), inset 0 1px 0 rgba(255, 255, 255, .28);
+  background: linear-gradient(135deg, #0EA5E9 0%, #2563EB 100%);
+  box-shadow: 0 6px 14px -4px rgba(37, 99, 235, .55), inset 0 1px 0 rgba(255, 255, 255, .28);
+  color: #FFFFFF; font-family: Arial, sans-serif; font-size: 10px; font-weight: 800; letter-spacing: .4px;
 }
 .title-app-icon svg { width: 20px; height: 20px; }
 .title-brand { line-height: 1.15; white-space: nowrap; }
@@ -938,6 +939,10 @@ body {
 .tree-id { margin-left: auto; padding: 0 6px; color: #94A3B8; font-family: var(--mono); font-size: 9.5px; }
 .tree-node.active .tree-meta, .tree-node.active .tree-id { color: #3B6FD4; }
 .tree-sep { background: #F0F4F9; }
+.tree-node.tree-leaf { height: 24px; }
+.tree-node.tree-leaf .tree-label { color: #475569; font-size: 11.5px; }
+.tree-node.tree-leaf .tree-icon { width: 15px; height: 15px; color: #64748B; }
+.tree-leaf .tree-meta { margin-left: auto; color: #94A3B8; font-family: var(--mono); font-size: 9.5px; }
 .ov-footer { height: 34px; padding: 0 12px; background: #FBFCFE; border-top: 1px solid #EDF1F6; color: #94A3B8; font-size: 10.5px; }
 
 /* ---------- Modern controls ---------- */
@@ -996,6 +1001,11 @@ select.input { padding-right: 26px; background-position: right 9px center; }
 }
 .signal-table th { padding: 0 8px; font-size: 10px; white-space: nowrap; }
 .signal-table td { padding: 0 8px; }
+.message-definition-grid th { width: 122px; }
+.message-definition-grid td { padding: 4px 6px; }
+.message-definition-grid .prop-input { border-color: #DCE4EF; background: #FFFFFF; }
+.signal-dialog-toolbar { min-height: 38px; padding: 5px 12px; }
+.signal-dialog-toolbar .hint { margin-left: auto; }
 .signal-table tbody tr.selected td { background: #EDF4FF; }
 .signal-dialog-tabs .pane-tab { padding: 0 10px; }
 .lv th:first-child { border-left: 0; }
@@ -1467,6 +1477,240 @@ select.prop-input { padding-right: 20px; background-position: right 5px center; 
   box-shadow: 0 18px 40px -12px rgba(15, 23, 42, .35), 0 4px 10px rgba(15, 23, 42, .08);
 }
 .context-menu .menu-item { width: 100%; height: 28px; }
+
+/* Message dialog Signals tab: fixed bottom Add / Remove bar */
+.wd-body > .tab-content.signal-tab-content {
+  overflow: hidden; display: flex; flex-direction: column; background: #FFFFFF;
+}
+.signal-tab-content .sig-tab { flex: 1; min-height: 0; height: auto; }
+.sig-table-scroll { flex: 1; min-height: 0; overflow: auto; background: #FFFFFF; }
+.signal-tab-footer {
+  flex: none; display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; background: #FFFFFF; border-top: 1px solid #EDF1F6;
+}
+.signal-tab-footer .btn { min-width: 88px; height: 30px; }
+.signal-tab-footer .hint {
+  margin-left: auto; color: #94A3B8; font-size: 10.5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+
+/* Message dialog Layout fills the whole page */
+.window-dialog[data-dialog="message"] { min-width: 0; min-height: 0; resize: none; }
+.wd-body > .tab-content.layout-tab-content {
+  overflow: hidden; display: flex; flex-direction: column; background: #FFFFFF;
+}
+.layout-tab-content .layout-page {
+  flex: 1; min-height: 0; height: 100%; padding: 0; gap: 0;
+  display: flex; flex-direction: column; background: #FFFFFF;
+}
+.layout-tab-content .layout-mux-bar {
+  flex: none; display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px 10px 22px; background: #FFFFFF;
+}
+.layout-tab-content .layout-mux-bar .lmux-label {
+  font-family: Arial, sans-serif; font-size: 12px; color: #222; white-space: nowrap;
+}
+.layout-tab-content .layout-mux-bar select.lmux-select {
+  width: 430px; max-width: 38vw; height: 24px; padding: 0 6px;
+  border: 1px solid #9A9A9A; border-radius: 0; background: #FFFFFF;
+  font-family: Arial, sans-serif; font-size: 12px; color: #222;
+}
+.layout-tab-content .layout-mux-bar select.lmux-val-select {
+  width: 96px; height: 24px; padding: 0 4px;
+  border: 1px solid #9A9A9A; border-radius: 0; background: #FFFFFF;
+  font-family: Arial, sans-serif; font-size: 11.5px; color: #222;
+}
+.layout-tab-content .layout-mux-bar .lmux-right { margin-left: auto; display: flex; align-items: center; gap: 7px; }
+.layout-tab-content .layout-mux-bar .lt-label { font-size: 11px; color: #444; white-space: nowrap; }
+.layout-tab-content .layout-body {
+  flex: 1; min-height: 0; display: flex; flex-direction: row; align-items: stretch;
+  padding: 0 10px 8px 0; background: #FFFFFF;
+}
+.layout-tab-content .layout-left-panel {
+  flex: 0 0 128px; min-width: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; padding: 0 8px 34px 12px; gap: 9px; background: #FFFFFF;
+}
+.layout-tab-content .layout-left-panel .lbtn {
+  width: 98px; height: 27px; flex: none; padding: 0 6px;
+  background: #EFEFEF; border: 1px solid #A6A6A6; border-radius: 1px;
+  box-shadow: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #D4D4D4;
+  font-family: Arial, sans-serif; font-size: 12px; color: #111; cursor: pointer;
+}
+.layout-tab-content .layout-left-panel .lbtn:hover:not(:disabled) { background: #E5F1FB; border-color: #7DA2CE; }
+.layout-tab-content .layout-left-panel .lbtn:active:not(:disabled) { background: #DCEBFA; box-shadow: inset 1px 1px 2px rgba(0,0,0,.12); }
+.layout-tab-content .layout-left-panel .lbtn:disabled { color: #9A9A9A; cursor: default; }
+.layout-tab-content .layout-left-panel .lbtn-gap { height: 7px; flex: none; }
+.layout-tab-content .lbit-group { margin-top: 4px; align-self: flex-start; padding-left: 4px; font-family: Arial, sans-serif; }
+.layout-tab-content .lbit-group .lbit-title { font-size: 11.5px; color: #222; margin-bottom: 5px; }
+.layout-tab-content .lbit-group label { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: #222; cursor: pointer; }
+.layout-tab-content .lbit-group input[type="checkbox"] { margin: 0; width: 13px; height: 13px; }
+.layout-tab-content .layout-grid-area { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding-left: 4px; }
+.layout-tab-content .layout-matrix-wrap {
+  flex: 1; min-height: 0; min-width: 0; overflow: auto;
+  border: 1px solid #8C8C8C; border-top: 2px solid #404040;
+  background: #FFFFFF; padding: 0; display: block;
+}
+.layout-tab-content .bit-matrix {
+  width: 100%; min-width: 820px; --lw: 96px; --hh: 44px; --rh: 54px;
+  display: block; font-family: Arial, sans-serif; user-select: none;
+}
+.layout-tab-content .bm-head { display: flex; height: var(--hh); margin: 0; background: #C4C4C4; }
+.layout-tab-content .bm-corner {
+  width: var(--lw); flex: none; height: 100%; padding: 0; background: #C4C4C4;
+  border: 0; border-right: 1px solid #808080; border-bottom: 1px solid #808080;
+  box-shadow: inset 1px 1px 0 #DEDEDE;
+}
+.layout-tab-content .bm-bits { flex: 1; display: grid; grid-template-columns: repeat(8, 1fr); height: 100%; }
+.layout-tab-content .bm-bits span {
+  display: flex; align-items: center; justify-content: center; height: 100%;
+  background: #C4C4C4; border: 0; border-right: 1px solid #808080; border-bottom: 1px solid #808080;
+  box-shadow: inset 1px 1px 0 #DEDEDE;
+  font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; color: #222;
+}
+.layout-tab-content .bm-content { display: flex; align-items: stretch; margin: 0; }
+.layout-tab-content .bm-labels { flex: none; width: var(--lw); display: block; }
+.layout-tab-content .bm-labels span {
+  height: var(--rh); width: 100%; display: flex; align-items: center; justify-content: center;
+  padding: 0; background: #BDBDBD; border: 0; border-right: 1px solid #808080; border-bottom: 1px solid #8C8C8C;
+  box-shadow: inset 1px 1px 0 #D8D8D8; color: #222; font-family: Arial, sans-serif; font-size: 12px; font-weight: 400;
+}
+.layout-tab-content .bm-body { position: relative; flex: 1; width: auto; }
+.layout-tab-content .bm-row { display: grid; grid-template-columns: repeat(8, 1fr); height: var(--rh); }
+.layout-tab-content .bm-cell {
+  margin: 0; border: 0; border-right: 1px solid #CFCFCF; border-bottom: 1px solid #BDBDBD;
+  border-radius: 0; box-shadow: none; background: #FFFFFF; color: #B0B0B0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: Arial, sans-serif; font-size: 10px; font-weight: 400;
+}
+.layout-tab-content .bm-row:nth-child(odd) .bm-cell,
+.layout-tab-content .bm-row:nth-child(even) .bm-cell { background: #FFFFFF; }
+.layout-tab-content .bm-seg {
+  position: absolute; z-index: auto; border-radius: 0;
+  border: 0; border-bottom: 1px solid rgba(0,0,0,.16);
+  box-shadow: none; background: var(--seg-bg); overflow: hidden; cursor: grab;
+}
+.layout-tab-content .bm-seg:hover { filter: brightness(.965); }
+.layout-tab-content .bm-seg.selected {
+  box-shadow: inset 0 0 0 2px #1B3F8B, inset 0 0 0 4px rgba(255,255,255,.6);
+}
+.layout-tab-content .bm-seg:active { cursor: grabbing; }
+.layout-tab-content .bm-seg.conflict {
+  background-image: repeating-linear-gradient(135deg, rgba(204,0,0,.22) 0 4px, rgba(204,0,0,0) 4px 8px);
+}
+.layout-tab-content .bm-seg.selected.conflict {
+  box-shadow: inset 0 0 0 2px #CC0000;
+}
+.layout-tab-content .bm-seg-name {
+  position: absolute; left: 4px; right: 3px; top: 3px;
+  font-family: Arial, sans-serif; font-size: 11.5px; font-weight: 600;
+  color: rgba(20, 24, 34, .88); white-space: nowrap; overflow: hidden; pointer-events: none;
+}
+.layout-tab-content .bm-seg-tag {
+  position: absolute; bottom: 7px; font-family: Arial, sans-serif; font-size: 9.5px;
+  color: rgba(255,255,255,.85); pointer-events: none; line-height: 1;
+}
+.layout-tab-content .bm-seg-tag.lsb { left: 9px; }
+.layout-tab-content .bm-seg-tag.msb { right: 9px; }
+.layout-tab-content .bm-seg-line {
+  position: absolute; left: 5px; right: 5px; bottom: 4px; height: 1px;
+  background: rgba(196, 30, 30, .55); pointer-events: none;
+}
+.layout-tab-content .bm-arr {
+  position: absolute; bottom: 0; width: 0; height: 0;
+  border-top: 4px solid transparent; border-bottom: 4px solid transparent; pointer-events: none;
+}
+.layout-tab-content .bm-arr.l { left: 0; border-right: 6px solid #D02020; }
+.layout-tab-content .bm-arr.r { right: 0; border-left: 6px solid #D02020; }
+
+.layout-tab-content .layout-statusbar {
+  flex: none; display: flex; align-items: center; gap: 14px;
+  height: 28px; padding: 0 10px; font-family: Arial, sans-serif; font-size: 11px; color: #444;
+  background: #F3F3F3; border: 1px solid #C4C4C4; border-top: 1px solid #B0B0B0;
+}
+.layout-tab-content .layout-statusbar .lsb-sel { display: inline-flex; align-items: center; gap: 6px; color: #222; min-width: 0; }
+.layout-tab-content .layout-statusbar .lsb-sel-name { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.layout-tab-content .layout-statusbar .lsb-dot { width: 10px; height: 10px; flex: none; border: 1px solid rgba(0,0,0,.25); display: inline-block; }
+.layout-tab-content .layout-statusbar .lsb-right { margin-left: auto; display: flex; align-items: center; gap: 12px; color: #666; font-size: 10.5px; white-space: nowrap; }
+.layout-tab-content .layout-statusbar .lsb-issue { color: #B91C1C; font-weight: 600; }
+
+/* Test tab: pack / unpack simulator */
+.test-page { padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 12px; background: #F7F9FC; min-height: 100%; }
+.test-card { background: #FFFFFF; border: 1px solid #E2E8F2; border-radius: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.03); overflow: hidden; }
+.test-card-head {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  padding: 10px 12px; border-bottom: 1px solid #EDF1F7; background: #FBFCFE;
+}
+.test-card-title { font-size: 12px; font-weight: 650; color: #0F172A; display: flex; align-items: center; gap: 8px; }
+.test-card-sub { font-size: 11px; color: #64748B; }
+.test-card-actions { margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.test-card-body { padding: 12px; }
+.test-mux-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11.5px; color: #334155; }
+.test-mux-bar select { height: 27px; min-width: 150px; padding: 0 8px; border: 1px solid #CBD5E1; border-radius: 6px; background: #FFF; font-size: 11.5px; color: #0F172A; }
+.test-badge { display: inline-flex; align-items: center; height: 21px; padding: 0 7px; border-radius: 5px; background: #F1F5F9; border: 1px solid #E2E8F0; color: #475569; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.test-badge.blue { background: #EFF6FF; border-color: #BFDBFE; color: #1D4ED8; }
+.test-badge.green { background: #F0FDF4; border-color: #BBF7D0; color: #15803D; }
+.test-badge.amber { background: #FFFBEB; border-color: #FDE68A; color: #B45309; }
+.test-badge.muted { background: #F8FAFC; color: #94A3B8; }
+.test-byte-grid { display: grid; gap: 6px; }
+.test-byte-card {
+  display: flex; flex-direction: column; align-items: stretch;
+  border: 1px solid #D8E1EE; border-radius: 7px; background: #F8FAFC; overflow: hidden;
+  transition: border-color .12s, box-shadow .12s;
+}
+.test-byte-card.in-sig { border-color: #3B82F6; box-shadow: 0 0 0 2px rgba(59,130,246,.16); background: #F0F7FF; }
+.test-byte-top { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 0; font-size: 9.5px; color: #64748B; font-family: var(--mono); }
+.test-byte-input {
+  width: 100%; height: 27px; border: 0; background: transparent; text-align: center;
+  font-family: var(--mono); font-size: 14px; font-weight: 700; color: #0F172A; outline: 0;
+  text-transform: uppercase; padding: 0;
+}
+.test-byte-input:focus { background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #3B82F6; }
+.test-sig-table td:first-child { min-width: 185px; }
+.test-sig-table th.col-len { width: 86px; }
+.test-sig-table th.col-raw { width: 178px; }
+.test-sig-table th.col-phys { width: 196px; }
+.test-sig-table th.col-desc { width: 195px; }
+.test-sig-table th.col-state { width: 112px; }
+.test-table-scroll { overflow-x: auto; }
+.test-sig-table { width: 100%; min-width: 940px; border-collapse: separate; border-spacing: 0; font-size: 11.5px; }
+.test-sig-table th {
+  background: #F8FAFC; border-bottom: 1px solid #E2E8F0; color: #475569;
+  font-size: 10.5px; font-weight: 650; text-align: left; padding: 8px 10px; white-space: nowrap;
+}
+.test-sig-table td { padding: 7px 10px; border-bottom: 1px solid #F1F5F9; vertical-align: middle; color: #1E293B; }
+.test-sig-table tbody tr:hover td { background: #F8FBFF; }
+.test-sig-table tbody tr.sel td { background: #F0F7FF; }
+.test-sig-table tbody tr.inactive td { background: #FAFAFA; color: #94A3B8; }
+.test-sig-table tbody tr.inactive:hover td { background: #F4F6F9; }
+.test-sig-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.test-sig-dot { width: 9px; height: 9px; flex: none; border-radius: 2px; display: inline-block; border: 1px solid rgba(0,0,0,.12); }
+.test-sig-link {
+  border: 0; background: transparent; padding: 0; font: inherit; font-weight: 650; color: #0F172A;
+  cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px;
+}
+.test-sig-link:hover { color: #1D4ED8; text-decoration: underline; }
+.test-meta-line { font-size: 9.5px; color: #94A3B8; font-family: var(--mono); margin-top: 2px; }
+.test-val-input {
+  width: 100%; height: 28px; padding: 0 8px; border: 1px solid #CBD5E1; border-radius: 6px;
+  background: #FFFFFF; font-family: var(--mono); font-size: 12px; color: #0F172A; outline: 0;
+}
+.test-val-input:focus { border-color: #3B82F6; box-shadow: 0 0 0 2px rgba(59,130,246,.15); }
+tr.inactive .test-val-input { background: #F8FAFC; color: #64748B; }
+.test-raw-wrap { display: flex; align-items: center; gap: 6px; }
+.test-raw-hex { flex: none; font-family: var(--mono); font-size: 10px; color: #64748B; white-space: nowrap; }
+.test-phys-wrap { display: flex; align-items: center; gap: 6px; }
+.test-phys-unit { flex: none; font-size: 11px; color: #64748B; white-space: nowrap; max-width: 68px; overflow: hidden; text-overflow: ellipsis; }
+.test-phys-wrap .test-val-input, .test-raw-wrap .test-val-input { flex: 1; min-width: 0; }
+.test-sig-table tbody tr.inactive .test-sig-link { color: #64748B; }
+.test-sub-hint { font-size: 9.5px; color: #B45309; margin-top: 2px; font-family: var(--mono); white-space: nowrap; }
+.test-enum-select { width: 100%; height: 28px; padding: 0 6px; border: 1px solid #CBD5E1; border-radius: 6px; background: #FFF; font-size: 11px; color: #0F172A; }
+.test-range-text { font-family: var(--mono); font-size: 10.5px; color: #64748B; }
+.test-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 11px; color: #64748B; line-height: 1.5;
+}
+.test-foot code { font-family: var(--mono); font-size: 10.5px; background: #EEF2F7; padding: 1px 5px; border-radius: 4px; color: #334155; }
 
 </style>
 </head>
@@ -15968,7 +16212,8 @@ const DEFAULT_ATTR_DEFS = [
   { name: 'GenMsgDelayTime', objectType: 'Message', valueType: 'INT', min: 0, max: 10000, defaultValue: '0' },
   { name: 'GenSigStartValue', objectType: 'Signal', valueType: 'FLOAT', min: 0, max: 1000000000, defaultValue: '0' },
   { name: 'GenSigSendType', objectType: 'Signal', valueType: 'ENUM', enumValues: ['Cyclic', 'OnChange', 'IfActive', 'NoSigSendType'], defaultValue: 'NoSigSendType' },
-  { name: 'DisplayFormat', objectType: 'Signal', valueType: 'ENUM', enumValues: ['Dec', 'Hex', 'Bin'], defaultValue: 'Dec' }
+  { name: 'DisplayFormat', objectType: 'Signal', valueType: 'ENUM', enumValues: ['Dec', 'Hex', 'Bin'], defaultValue: 'Dec' },
+  { name: 'ValueTable', objectType: 'Signal', valueType: 'STRING', defaultValue: '' }
 ];
 
 /* ==========================================================================
@@ -16839,8 +17084,8 @@ function parseDbc(text) {
    State, navigation, consistency, logs, undo
    ========================================================================== */
 const RESET_ALL = ['tree', 'center', 'details', 'output'];
-const MSG_TABS = ['definition', 'signals', 'transmitters', 'receivers', 'layout', 'attributes', 'comment'];
-const SIG_TABS = ['definition', 'message', 'signal', 'receivers', 'valueDescriptions', 'attributes', 'comment'];
+const MSG_TABS = ['definition', 'signals', 'receivers', 'layout', 'test', 'attributes', 'comment'];
+const SIG_TABS = ['signal', 'message', 'receivers', 'valueDescriptions', 'attributes', 'comment'];
 const ENV_ACCESS = [
   { value: 'DUMMY_NODE_VECTOR0', label: 'Unrestricted' },
   { value: 'DUMMY_NODE_VECTOR1', label: 'Read' },
@@ -16900,13 +17145,15 @@ const state = {
   view: 'overview',
   category: 'messages',
   msgTab: 'definition',
-  sigTab: 'definition',
+  sigTab: 'signal',
   detailsTab: 'signal',
   bottomTab: 'consistency',
   treeExpandedMsgId: null,
+  treeSections: { root: true, nodes: false, messages: true, env: false, groups: false, valueTables: false, attrDefs: false },
   findQuery: '',
   openMenu: null,
   contextMenu: null,
+  addSignalDraft: null,
   dialogs: [],
   log: [],
   undoStack: [],
@@ -16919,11 +17166,32 @@ const state = {
   renderTick: 0,
   showDefaults: true,
   showBitNumbers: true,
-  confirmDelete: true
+  confirmDelete: true,
+  layoutInvertBits: false,
+  layoutMuxSignal: '',
+  layoutMuxValue: null,
+  layoutZOrder: {},
+  lastLayoutTap: null,
+  testFrames: {},
+  testDrafts: {},
+  testStatus: {}
 };
 
 function visibleMessages(doc) {
   return doc.messages.filter(m => m.name !== INDEPENDENT_MSG_NAME);
+}
+function formatId(id) {
+  const n = (Number(id) >>> 0) & 0x7FFFFFFF;
+  return '0x' + n.toString(16).toUpperCase().padStart(3, '0');
+}
+function messageFrameType(doc, msg) {
+  const def = findAttrDef(doc, 'VFrameFormat');
+  if (def) {
+    const label = String(attrInfo(doc, msg.attrs, 'VFrameFormat').value || '');
+    if (/^Extended/i.test(label)) return 'extended';
+    if (/^Standard/i.test(label)) return 'standard';
+  }
+  return isExtendedId(msg.id) ? 'extended' : 'standard';
 }
 function currentMessage() {
   return state.doc.messages.find(m => Number(m.id) === Number(state.selectedMessageId)) || null;
@@ -16944,10 +17212,13 @@ function normalizeSelection() {
   state.view = 'overview';
   if (!CATEGORY_META[state.category]) state.category = 'messages';
   if (!MSG_TABS.includes(state.msgTab)) state.msgTab = 'definition';
-  if (!SIG_TABS.includes(state.sigTab)) state.sigTab = 'definition';
+  if (!SIG_TABS.includes(state.sigTab)) state.sigTab = 'signal';
   if (!['consistency', 'output', 'find'].includes(state.bottomTab)) state.bottomTab = 'consistency';
   if (!['signal', 'message'].includes(state.detailsTab)) state.detailsTab = 'signal';
   if (!Array.isArray(state.dialogs)) state.dialogs = [];
+  const treeDefaults = { root: true, nodes: false, messages: true, env: false, groups: false, valueTables: false, attrDefs: false };
+  if (!state.treeSections || typeof state.treeSections !== 'object') state.treeSections = { ...treeDefaults };
+  Object.keys(treeDefaults).forEach(k => { if (typeof state.treeSections[k] !== 'boolean') state.treeSections[k] = treeDefaults[k]; });
   let msg = currentMessage();
   if (!msg && visibleMessages(state.doc).length) {
     msg = visibleMessages(state.doc)[0];
@@ -17157,7 +17428,8 @@ function makeSnapshot() {
     sigTab: state.sigTab,
     detailsTab: state.detailsTab,
     bottomTab: state.bottomTab,
-    treeExpandedMsgId: state.treeExpandedMsgId
+    treeExpandedMsgId: state.treeExpandedMsgId,
+    treeSections: { ...state.treeSections }
   };
 }
 function applySnapshot(snap) {
@@ -17167,10 +17439,11 @@ function applySnapshot(snap) {
   state.view = snap.view;
   state.category = snap.category;
   state.msgTab = snap.msgTab;
-  state.sigTab = snap.sigTab || 'definition';
+  state.sigTab = snap.sigTab || 'signal';
   state.detailsTab = snap.detailsTab;
   state.bottomTab = snap.bottomTab;
   state.treeExpandedMsgId = snap.treeExpandedMsgId;
+  if (snap.treeSections) state.treeSections = { ...snap.treeSections };
   normalizeSelection();
 }
 function pushUndo(snap) {
@@ -17225,7 +17498,7 @@ const UNDOABLE_ACTIONS = new Set([
   'toggle-receiver', 'set-byte-order', 'set-signed', 'add-value-desc', 'remove-value-desc', 'reset-attr',
   'toggle-transmitter', 'auto-arrange', 'align-byte', 'place-free', 'step-start', 'step-length',
   'add-node', 'remove-node', 'add-env', 'remove-env', 'add-group', 'remove-group',
-  'add-table', 'remove-table', 'remove-table-row', 'add-table-row', 'add-attrdef', 'remove-attrdef'
+  'add-table', 'remove-table', 'remove-table-row', 'add-table-row', 'import-value-table', 'create-value-table-for-signal', 'add-attrdef', 'remove-attrdef'
 ]);
 
 /* ==========================================================================
@@ -17235,7 +17508,6 @@ function buildMenus() {
   const hasUndo = state.undoStack.length > 0;
   const hasRedo = state.redoStack.length > 0;
   const msg = currentMessage();
-  const inCategory = (cat) => state.category === cat;
   return [
     { id: 'file', label: 'File', items: [
       { label: 'New Database', shortcut: 'Ctrl+N', action: 'new-database', icon: 'newFile' },
@@ -17243,12 +17515,11 @@ function buildMenus() {
       { sep: true },
       { label: 'Save', shortcut: 'Ctrl+S', action: 'save', icon: 'save' },
       { label: 'Save As...', shortcut: 'Ctrl+Shift+S', action: 'save-as', icon: 'saveAs' },
+      { sep: true },
       { label: 'Reload Demo Database', action: 'load-demo', icon: 'refresh' },
       { label: 'Reload Desktop DBC', action: 'load-desktop', icon: 'open' },
       { sep: true },
-      { label: 'Consistency Check...', shortcut: 'F7', action: 'run-consistency', icon: 'consistency' },
-      { sep: true },
-      { label: 'Exit', action: 'noop' }
+      { label: 'Consistency Check...', shortcut: 'F7', action: 'run-consistency', icon: 'consistency' }
     ]},
     { id: 'edit', label: 'Edit', items: [
       { label: 'Undo', shortcut: 'Ctrl+Z', action: 'undo', icon: 'undo', disabled: !hasUndo },
@@ -17267,46 +17538,6 @@ function buildMenus() {
       { label: 'Delete Selected Object', action: 'delete-context', icon: 'trash' },
       { sep: true },
       { label: 'Find...', shortcut: 'Ctrl+F', action: 'focus-find', icon: 'find' }
-    ]},
-    { id: 'view', label: 'View', items: [
-      { label: 'Messages Overview', action: 'open-category', attrs: { category: 'messages' }, icon: 'message', checked: inCategory('messages') },
-      { label: 'Signals Overview', action: 'open-category', attrs: { category: 'signals' }, icon: 'signal', checked: inCategory('signals') },
-      { sep: true },
-      { label: 'Communications Matrix...', action: 'open-dialog', attrs: { dialog: 'commMatrix' }, icon: 'matrix' },
-      { label: 'Consistency Check...', action: 'run-consistency', icon: 'consistency' },
-      { label: 'Output Log...', action: 'open-dialog', attrs: { dialog: 'output' }, icon: 'file' },
-      { label: 'Find Results...', action: 'open-dialog', attrs: { dialog: 'findResults' }, icon: 'find' },
-      { sep: true },
-      { label: 'Value Tables', action: 'open-category', attrs: { category: 'valueTables' }, icon: 'table', checked: inCategory('valueTables') },
-      { label: 'Attribute Definitions', action: 'open-category', attrs: { category: 'attrDefs' }, icon: 'attr', checked: inCategory('attrDefs') }
-    ]},
-    { id: 'database', label: 'Database', items: [
-      { label: 'Messages', action: 'open-category', attrs: { category: 'messages' }, icon: 'message', checked: inCategory('messages') },
-      { label: 'Signals', action: 'open-category', attrs: { category: 'signals' }, icon: 'signal', checked: inCategory('signals') },
-      { label: 'Network Nodes', action: 'open-category', attrs: { category: 'nodes' }, icon: 'node', checked: inCategory('nodes') },
-      { label: 'Environment Variables', action: 'open-category', attrs: { category: 'env' }, icon: 'env', checked: inCategory('env') },
-      { label: 'Signal Groups', action: 'open-category', attrs: { category: 'groups' }, icon: 'group', checked: inCategory('groups') },
-      { label: 'Value Tables', action: 'open-category', attrs: { category: 'valueTables' }, icon: 'table', checked: inCategory('valueTables') },
-      { label: 'Attribute Definitions', action: 'open-category', attrs: { category: 'attrDefs' }, icon: 'attr', checked: inCategory('attrDefs') },
-      { sep: true },
-      { label: 'Communications Matrix...', action: 'open-dialog', attrs: { dialog: 'commMatrix' }, icon: 'matrix' },
-      { label: 'Consistency Check...', shortcut: 'F7', action: 'run-consistency', icon: 'consistency' }
-    ]},
-    { id: 'options', label: 'Options', items: [
-      { label: 'Show Default Attribute Values (*)', action: 'toggle-option', attrs: { option: 'showDefaults' }, checked: state.showDefaults },
-      { label: 'Show Bit Numbers in Layout', action: 'toggle-option', attrs: { option: 'showBitNumbers' }, checked: state.showBitNumbers },
-      { label: 'Confirm Before Delete', action: 'toggle-option', attrs: { option: 'confirmDelete' }, checked: state.confirmDelete },
-      { sep: true },
-      { label: 'Settings...', action: 'open-dialog', attrs: { dialog: 'settings' }, icon: 'settings' }
-    ]},
-    { id: 'window', label: 'Window', items: [
-      { label: 'Close All Dialogs', action: 'close-all-dialogs', icon: 'close' },
-      { label: 'Reset Workspace Layout', action: 'reset-workspace', icon: 'layout' }
-    ]},
-    { id: 'help', label: 'Help', items: [
-      { label: 'CANdb++ Help', shortcut: 'F1', action: 'open-dialog', attrs: { dialog: 'help' }, icon: 'help' },
-      { sep: true },
-      { label: 'About CANdb++ Editor...', action: 'open-dialog', attrs: { dialog: 'about' }, icon: 'about' }
     ]}
   ];
 }
@@ -17329,10 +17560,10 @@ function titlebarTemplate() {
   const path = state.filePath || state.fileName;
   return `<div class="titlebar">
     <div class="title-left">
-      <div class="title-app-icon">${ICON.brand}</div>
+      <div class="title-app-icon">DB</div>
       <div class="title-brand">
-        <div class="title-name">CANdb++ Editor <span class="title-badge">DBC Studio</span></div>
-        <div class="title-sub">Vector Database Workbench</div>
+        <div class="title-name">DbcStudio</div>
+        <div class="title-sub">CAN Database Workbench</div>
       </div>
       <div class="doc-chip" title="${escAttr(path)}">
         <span class="status-dot ${state.dirty ? 'dirty' : ''}"></span>
@@ -17347,8 +17578,6 @@ function titlebarTemplate() {
       <button class="title-btn primary" data-action="save" title="保存并导出 DBC (Ctrl+S)">${ICON.save}<span>导出 DBC</span></button>
       <span class="title-sep"></span>
       <div class="window-btns">
-        <button class="win-btn" data-action="noop" title="Minimize">–</button>
-        <button class="win-btn" data-action="noop" title="Maximize">□</button>
         <button class="win-btn close" data-action="noop" title="Close">${ICON.close}</button>
       </div>
     </div>
@@ -17361,7 +17590,7 @@ function menubarTemplate() {
       <button class="menu-title ${state.openMenu === menu.id ? 'open' : ''}" data-action="toggle-menu" data-menu="${menu.id}" aria-haspopup="true" aria-expanded="${state.openMenu === menu.id}">${esc(menu.label)}</button>
       ${state.openMenu === menu.id ? menuDropdownTemplate(menu) : ''}
     </div>`).join('')}
-    <div class="menubar-right"><span>${state.dirty ? 'Modified' : 'Ready'}</span><span>·</span><span>DBC ${esc(state.doc.version)}</span><span class="menubar-brand">VECTOR</span></div>
+    <div class="menubar-right"><span>${state.dirty ? 'Modified' : 'Ready'}</span><span>·</span><span>DBC ${esc(state.doc.version)}</span></div>
   </div>`;
 }
 function toolbarTemplate() { return ''; }
@@ -17370,6 +17599,9 @@ function toolbar2Template() { return ''; }
 /* ==========================================================================
    Overall View tree (left pane)
    ========================================================================== */
+function treeCaretButton(section, expanded, title) {
+  return `<button class="tree-caret" data-action="toggle-tree-section" data-section="${section}" title="${expanded ? 'Collapse' : 'Expand'} ${escAttr(title)}" aria-expanded="${expanded}">${expanded ? ICON.chevronDown : ICON.chevronRight}</button>`;
+}
 function treeCategoryRow(category) {
   const meta = CATEGORY_META[category];
   const doc = state.doc;
@@ -17378,34 +17610,81 @@ function treeCategoryRow(category) {
     env: doc.envVariables.length, groups: doc.signalGroups.length, valueTables: doc.valueTables.length, attrDefs: doc.attributeDefs.length
   };
   const active = state.view === 'overview' && state.category === category;
+  const expandable = category !== 'signals';
+  const expanded = expandable && (category === 'messages' ? state.treeSections.messages !== false : !!state.treeSections[category]);
+  const caret = expandable ? treeCaretButton(category, expanded, meta.title) : `<span class="tree-caret empty">${ICON.chevronDown}</span>`;
   return `<div class="tree-node ${active ? 'active' : ''}" style="padding-left:18px" data-action="tree-category" data-category="${category}" title="${esc(meta.title)}">
-    <span class="tree-caret ${category === 'messages' ? '' : 'empty'}">${ICON.chevronDown}</span>
+    ${caret}
     <span class="tree-icon ${meta.tint}">${ICON[meta.icon]}</span>
     <span class="tree-label">${esc(meta.title)}</span>
     <span class="tree-count">${counts[category]}</span>
   </div>`;
 }
+function treeSectionLeaf(category, label, meta, icon, tint) {
+  return `<div class="tree-node child tree-leaf" style="padding-left:46px" data-action="tree-category" data-category="${category}" title="${escAttr(label + (meta ? ' - ' + meta : ''))}">
+    <span class="tree-icon ${tint || ''}">${ICON[icon]}</span>
+    <span class="tree-label">${esc(label)}</span>
+    ${meta ? `<span class="tree-meta">${esc(meta)}</span>` : ''}
+  </div>`;
+}
+function treeSectionChildren(category) {
+  const doc = state.doc;
+  if (category === 'nodes') return doc.nodes.map(n => treeSectionLeaf('nodes', n.name, nodeTxCount(doc, n.name) ? `Tx ${nodeTxCount(doc, n.name)}` : '', 'node')).join('');
+  if (category === 'env') return doc.envVariables.map(ev => treeSectionLeaf('env', ev.name, ev.unit || '', 'env')).join('');
+  if (category === 'groups') return doc.signalGroups.map(g => treeSectionLeaf('groups', g.name, `${(g.signals || []).length} sig`, 'group')).join('');
+  if (category === 'valueTables') return doc.valueTables.map(vt => treeSectionLeaf('valueTables', vt.name, `${vt.values.length} val`, 'table')).join('');
+  if (category === 'attrDefs') return doc.attributeDefs.map(def => treeSectionLeaf('attrDefs', def.name, def.objectType || '', 'attr')).join('');
+  return '';
+}
 function overallViewTemplate() {
   const doc = state.doc;
-  const msgRows = visibleMessages(doc).map(msg => {
-    const active = state.category === 'messageSignals' && Number(state.selectedMessageId) === Number(msg.id);
-    const expanded = Number(state.treeExpandedMsgId) === Number(msg.id);
-    const signalRows = (expanded ? msg.signals : []).map(sig => {
-      const sigActive = (state.category === 'messageSignals' || state.category === 'signals') && Number(state.selectedMessageId) === Number(msg.id) && state.selectedSignalName === sig.name;
-      return `<div class="tree-node child tree-signal ${sigActive ? 'active' : ''}" style="padding-left:55px" data-action="tree-signal-select" data-dbl-action="open-signal" data-msg="${Number(msg.id)}" data-signal="${escAttr(sig.name)}" title="${escAttr(`${sig.name} · ${sig.startBit}|${sig.length}`)}">
-        <span class="tree-icon" style="color:${sig.color}"><span style="display:inline-block;width:8px;height:8px;background:${sig.color};border:1px solid rgba(0,0,0,.25)"></span></span>
-        <span class="tree-label">${esc(sig.name)}</span>
-        <span class="tree-id">${sig.startBit}|${sig.length}</span>
-      </div>`;
+  const sec = state.treeSections || {};
+  const rootOpen = sec.root !== false;
+  const messagesOpen = sec.messages !== false;
+  let msgRows = '';
+  if (rootOpen && messagesOpen) {
+    msgRows = visibleMessages(doc).map(msg => {
+      const active = state.category === 'messageSignals' && Number(state.selectedMessageId) === Number(msg.id);
+      const expanded = Number(state.treeExpandedMsgId) === Number(msg.id);
+      const signalRows = (expanded ? msg.signals : []).map(sig => {
+        const sigActive = (state.category === 'messageSignals' || state.category === 'signals') && Number(state.selectedMessageId) === Number(msg.id) && state.selectedSignalName === sig.name;
+        return `<div class="tree-node child tree-signal ${sigActive ? 'active' : ''}" style="padding-left:55px" data-action="tree-signal-select" data-dbl-action="open-signal" data-msg="${Number(msg.id)}" data-signal="${escAttr(sig.name)}" title="${escAttr(`${sig.name} - ${sig.startBit}|${sig.length}`)}">
+          <span class="tree-icon" style="color:${sig.color}"><span style="display:inline-block;width:8px;height:8px;background:${sig.color};border:1px solid rgba(0,0,0,.25)"></span></span>
+          <span class="tree-label">${esc(sig.name)}</span>
+          <span class="tree-id">${sig.startBit}|${sig.length}</span>
+        </div>`;
+      }).join('');
+      return `<div class="tree-node child ${active ? 'active' : ''}" style="padding-left:34px" data-action="tree-message-select" data-dbl-action="open-message" data-id="${Number(msg.id)}" title="${escAttr(`${msg.name} [${formatId(msg.id)}] - ${msg.sender}`)}">
+        <button class="tree-caret ${msg.signals.length ? '' : 'empty'}" data-action="toggle-tree-message" data-id="${Number(msg.id)}" title="${expanded ? 'Collapse' : 'Expand'} message" aria-expanded="${expanded}">${expanded ? ICON.chevronDown : ICON.chevronRight}</button>
+        <span class="tree-icon">${ICON.message}</span>
+        <span class="tree-label">${esc(msg.name)}</span>
+        <span class="tree-meta">[${formatId(msg.id)}]</span>
+      </div>${signalRows}`;
     }).join('');
-    return `<div class="tree-node child ${active ? 'active' : ''}" style="padding-left:34px" data-action="tree-message-select" data-dbl-action="open-message" data-id="${Number(msg.id)}" title="${escAttr(`${msg.name} [${formatId(msg.id)}] · ${msg.sender}`)}">
-      <button class="tree-caret ${msg.signals.length ? '' : 'empty'}" data-action="toggle-tree-message" data-id="${Number(msg.id)}" title="${expanded ? 'Collapse' : 'Expand'} message">${expanded ? ICON.chevronDown : ICON.chevronRight}</button>
-      <span class="tree-icon">${ICON.message}</span>
-      <span class="tree-label">${esc(msg.name)}</span>
-      <span class="tree-meta">[${formatId(msg.id)}]</span>
-    </div>${signalRows}`;
-  }).join('');
-
+    if (!msgRows) msgRows = '<div class="tree-node child" style="padding-left:34px;color:#777"><span class="tree-label">(no messages)</span></div>';
+  }
+  const rootCaret = treeCaretButton('root', rootOpen, 'Network');
+  const nodesOpen = !!sec.nodes;
+  const sectionRows = (category) => {
+    const open = !!sec[category];
+    const children = open ? treeSectionChildren(category) : '';
+    return treeCategoryRow(category) + children;
+  };
+  const rootRow = `<div class="tree-node" style="padding-left:4px" data-action="tree-category" data-category="messages">
+    ${rootCaret}
+    <span class="tree-icon red">${ICON.network}</span>
+    <span class="tree-label" style="font-weight:600">Network</span>
+    <span class="tree-count">${esc((Number(doc.bitTiming?.baudrate) || 0) / 1000)} kBit/s</span>
+  </div>`;
+  const body = !rootOpen ? '' : `
+    ${sectionRows('nodes')}
+    ${treeCategoryRow('messages')}
+    ${msgRows}
+    ${treeCategoryRow('signals')}
+    ${sectionRows('env')}
+    ${sectionRows('groups')}
+    ${sectionRows('valueTables')}
+    ${sectionRows('attrDefs')}`;
   return `<div class="mdi-window mdi-left" data-pane="tree">
     <div class="mdi-title">
       <span class="mdi-title-icon">${ICON.overview}</span><span class="mdi-title-text">Overall View <span class="panel-badge">${visibleMessages(doc).length} Messages · ${totalSignalCount(doc)} Signals</span></span>
@@ -17421,20 +17700,8 @@ function overallViewTemplate() {
       </div>
       <div class="tree-scroll" data-scroll="tree">
         <div class="tree">
-          <div class="tree-node" style="padding-left:4px" data-action="tree-category" data-category="messages">
-            <span class="tree-caret">${ICON.chevronDown}</span>
-            <span class="tree-icon red">${ICON.network}</span>
-            <span class="tree-label" style="font-weight:600">Network</span>
-            <span class="tree-count">${esc((Number(doc.bitTiming?.baudrate) || 0) / 1000)} kBit/s</span>
-          </div>
-          ${treeCategoryRow('nodes')}
-          ${treeCategoryRow('messages')}
-          ${msgRows || '<div class="tree-node child" style="padding-left:34px;color:#777"><span class="tree-label">(no messages)</span></div>'}
-          ${treeCategoryRow('signals')}
-          ${treeCategoryRow('env')}
-          ${treeCategoryRow('groups')}
-          ${treeCategoryRow('valueTables')}
-          ${treeCategoryRow('attrDefs')}
+          ${rootRow}
+          ${body}
         </div>
       </div>
       <div class="ov-footer"><span>DBC ${esc(doc.version)} · ${doc.signalGroups.length} groups</span><span>${visibleMessages(doc).length} BO_ / ${totalSignalCount(doc)} SG_</span></div>
@@ -17507,8 +17774,7 @@ function signalDetailsTemplate(msg, sig) {
         <tr><th>Startbit</th><td><input class="prop-input mono" type="number" min="0" max="${Math.max(0, msg.dlc * 8 - 1)}" step="1" data-model="signal" data-field="startBit" data-type="int" data-commit="1" data-bind="ds.startBit" value="${sig.startBit}"></td></tr>
         <tr><th>Length</th><td><input class="prop-input mono" type="number" min="1" max="64" step="1" data-model="signal" data-field="length" data-type="int" data-commit="1" data-bind="ds.length" value="${sig.length}"></td></tr>
         <tr><th>Byte Order</th><td><select class="prop-input" data-model="signal" data-field="byteOrder" data-bind="ds.byteOrder"><option value="intel" ${sig.byteOrder === 'intel' ? 'selected' : ''}>Intel (Little Endian)</option><option value="motorola" ${sig.byteOrder === 'motorola' ? 'selected' : ''}>Motorola (Big Endian)</option></select></td></tr>
-        <tr><th>Value Type</th><td><select class="prop-input" data-model="signal" data-field="valueType" data-bind="ds.valueType"><option value="integer" ${sig.valueType === 'integer' ? 'selected' : ''}>Integer</option><option value="float" ${sig.valueType === 'float' ? 'selected' : ''}>Float (32 bit)</option><option value="double" ${sig.valueType === 'double' ? 'selected' : ''}>Double (64 bit)</option></select></td></tr>
-        <tr><th>Signed</th><td><select class="prop-input" data-model="signal" data-field="signed" data-bind="ds.signed"><option value="0" ${!sig.signed ? 'selected' : ''}>Unsigned</option><option value="1" ${sig.signed ? 'selected' : ''}>Signed</option></select></td></tr>
+        <tr><th>Value Type</th><td><select class="prop-input" data-model="signal" data-field="valueType" data-bind="ds.valueType">${signalValueTypeOptions(sig)}</select></td></tr>
         <tr><th>Multiplex</th><td><select class="prop-input" data-model="signal" data-field="multiplex" data-bind="ds.multiplex"><option value="none" ${sig.multiplex === 'none' ? 'selected' : ''}>No Multiplexing</option><option value="mux" ${sig.multiplex === 'mux' ? 'selected' : ''}>Multiplexor M</option><option value="muxed" ${sig.multiplex === 'muxed' ? 'selected' : ''}>Multiplexed mN</option></select></td></tr>
         ${muxRow}
         <tr><th>Factor</th><td><input class="prop-input mono" type="number" step="any" data-model="signal" data-field="factor" data-type="float" data-commit="1" data-bind="ds.factor" value="${fmtNum(sig.factor)}"></td></tr>
@@ -17652,7 +17918,7 @@ function messagesOverviewTemplate() {
     return `<tr class="clickable dbl ${selected ? 'selected' : ''}" data-action="overview-select-message" data-dbl-action="open-message" data-id="${Number(msg.id)}">
       <td><div class="name-cell"><span class="icon-cell">${ICON.message}</span><span class="nm">${esc(msg.name)}</span></div></td>
       <td class="mono">${formatId(msg.id)}</td>
-      <td>${isExtendedId(msg.id) ? 'Extended' : 'Standard'}</td>
+      <td>${messageFrameType(doc, msg) === 'extended' ? 'Extended' : 'Standard'}</td>
       <td class="center mono">${msg.dlc}</td>
       <td>${esc(sendType)}</td>
       <td class="num mono">${esc(cycle)}</td>
@@ -17709,12 +17975,14 @@ function signalRowHtml(doc, msg, sig, groupNames, selected) {
   const groupInline = groupText ? `<span class="sub" style="margin-left:4px" title="${escAttr(groupText)}">${esc(groupText)}</span>` : '';
   const muxOrGroup = muxText || groupText
     ? `${muxHtml}${groupInline || (!muxText ? `<span class="center-ellipsis" title="${escAttr(groupText)}" style="display:inline-block;max-width:160px">${esc(groupText)}</span>` : '')}`
-    : '<span class="muted">?</span>';
-  const valueTable = sig.valueDescriptions.length
-    ? `<span class="chip green" title="${escAttr(sig.valueDescriptions.slice(0, 6).map(v => v.value + '=' + v.label).join(', '))}">VAL_ (${sig.valueDescriptions.length})</span>`
-    : '<span class="muted">?</span>';
+    : '<span class="muted">—</span>';
+  const vtLinkName = signalValueTableName(sig);
+  const vtObj = vtLinkName ? state.doc.valueTables.find(t => t.name === vtLinkName) : null;
+  const valueTable = (sig.valueDescriptions.length || vtLinkName)
+    ? `${vtLinkName ? `<span class="chip ${vtObj ? 'blue' : 'amber'}" title="${escAttr(vtObj ? `Value Table: ${vtLinkName}（${vtObj.values.length} 项）` : `关联的 Value Table「${vtLinkName}」在数据库中未定义`)}">${esc(vtLinkName)}</span>` : ''}${sig.valueDescriptions.length ? `<span class="chip green" title="${escAttr(sig.valueDescriptions.slice(0, 6).map(v => v.value + '=' + v.label).join(', '))}">VAL_ (${sig.valueDescriptions.length})</span>` : ''}`
+    : '<span class="muted">—</span>';
   const sgAttr = attrColumnText(doc, sig.attrs, 'SigGroup');
-  const sigGroupText = groupText || (sgAttr !== '?' ? sgAttr : '?');
+  const sigGroupText = groupText || (sgAttr !== '—' ? sgAttr : '—');
   const initValue = attrColumnText(doc, sig.attrs, 'GenSigStartValue');
   const sendType = attrColumnText(doc, sig.attrs, 'GenSigSendType');
   const funcType = attrColumnText(doc, sig.attrs, 'GenSigFuncType');
@@ -17723,7 +17991,7 @@ function signalRowHtml(doc, msg, sig, groupNames, selected) {
   return `<tr class="clickable dbl ${selected ? 'selected' : ''}" data-action="select-signal" data-dbl-action="open-signal" data-msg="${Number(msg.id)}" data-signal="${escAttr(sig.name)}" data-name="${escAttr(sig.name)}" title="${escAttr(receivers)}">
     <td><div class="name-cell"><span class="name-dot" style="background:${sig.color}"></span><span class="nm">${esc(sig.name)}</span></div></td>
     <td title="${escAttr(msg.name)}"><span class="center-ellipsis" style="display:inline-block;max-width:170px">${esc(msg.name)}</span></td>
-    <td title="${escAttr([muxText, groupText].filter(Boolean).join(' ? '))}">${muxOrGroup}</td>
+    <td title="${escAttr([muxText, groupText].filter(Boolean).join(' · '))}">${muxOrGroup}</td>
     <td class="mono num">${sig.startBit}</td>
     <td class="mono num">${sig.length}</td>
     <td>${sig.byteOrder === 'intel' ? 'Intel' : 'Motorola'}</td>
@@ -17733,9 +18001,9 @@ function signalRowHtml(doc, msg, sig, groupNames, selected) {
     <td class="mono num">${fmtNum(sig.offset)}</td>
     <td class="mono num">${fmtNum(sig.min)}</td>
     <td class="mono num">${fmtNum(sig.max)}</td>
-    <td>${sig.unit ? esc(sig.unit) : '<span class="muted">?</span>'}</td>
+    <td>${sig.unit ? esc(sig.unit) : '<span class="muted">—</span>'}</td>
     <td>${valueTable}</td>
-    <td title="${escAttr(sig.comment || '')}"><span class="center-ellipsis" style="display:inline-block;max-width:210px">${esc(sig.comment || '?')}</span></td>
+    <td title="${escAttr(sig.comment || '')}"><span class="center-ellipsis" style="display:inline-block;max-width:210px">${esc(sig.comment || '—')}</span></td>
     <td title="${escAttr(sigGroupText)}"><span class="center-ellipsis" style="display:inline-block;max-width:140px">${esc(sigGroupText)}</span></td>
     <td title="${escAttr(sendType)}"><span class="center-ellipsis" style="display:inline-block;max-width:120px">${esc(sendType)}</span></td>
     <td title="${escAttr(funcType)}"><span class="center-ellipsis" style="display:inline-block;max-width:120px">${esc(funcType)}</span></td>
@@ -17926,9 +18194,28 @@ function attrDefsOverviewTemplate() {
 /* ==========================================================================
    Message workbench (center)
    ========================================================================== */
+function signalValueTableName(sig) {
+  const raw = sig && sig.attrs ? sig.attrs.ValueTable : undefined;
+  return raw === undefined || raw === null ? '' : String(raw);
+}
+function signalValueTable(doc, sig) {
+  const name = signalValueTableName(sig);
+  return name ? (doc.valueTables.find(t => t.name === name) || null) : null;
+}
+function signalValueDescriptionInfo(doc, sig) {
+  if (sig.valueDescriptions && sig.valueDescriptions.length) return { items: sig.valueDescriptions, source: 'local', table: null };
+  const table = signalValueTable(doc, sig);
+  if (table) return { items: table.values || [], source: 'table', table };
+  return { items: [], source: 'none', table: null };
+}
+function signalValueTypeOptions(sig) {
+  const cur = sig.valueType === 'float' ? 'float' : sig.valueType === 'double' ? 'double' : sig.signed ? 'signed' : 'unsigned';
+  return [['signed', 'Signed'], ['unsigned', 'Unsigned'], ['float', 'IEEE Float'], ['double', 'IEEE Double']]
+    .map(([v, l]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${l}</option>`).join('');
+}
 function valueTypeLabel(sig) {
-  if (sig.valueType === 'float') return 'Float';
-  if (sig.valueType === 'double') return 'Double';
+  if (sig.valueType === 'float') return 'IEEE Float';
+  if (sig.valueType === 'double') return 'IEEE Double';
   return sig.signed ? 'Signed' : 'Unsigned';
 }
 function muxLabel(sig) {
@@ -17945,25 +18232,25 @@ function messageWorkbenchTemplate(msg) {
   const tabs = [
     ['definition', 'Definition', ''],
     ['signals', 'Signals', `<span class="count">${msg.signals.length}</span>`],
-    ['transmitters', 'Transmitters', ''],
     ['receivers', 'Receivers', ''],
     ['layout', 'Layout', hasIssues ? '<span class="dot-warn" title="Layout issues"></span>' : ''],
     ['attributes', 'Attributes', ''],
-    ['comment', 'Comment', '']
+    ['comment', 'Comment', ''],
+    ['test', 'Test', '']
   ];
   let content = '';
   switch (state.msgTab) {
     case 'signals':
       content = signalsTableTemplate(msg);
       break;
-    case 'transmitters':
-      content = transmittersTabTemplate(msg);
-      break;
     case 'receivers':
       content = receiversTabTemplate(msg);
       break;
     case 'layout':
       content = layoutTemplate(msg, layout);
+      break;
+    case 'test':
+      content = testTabTemplate(msg);
       break;
     case 'attributes':
       content = attributesTemplate(msg);
@@ -17975,112 +18262,99 @@ function messageWorkbenchTemplate(msg) {
       content = definitionTemplate(msg, layout);
   }
   return `
-    <div class="msg-header">
-      <span class="msg-header-icon">${ICON.message}</span>
-      <span class="msg-header-name">${esc(msg.name)}<span class="id">${formatId(msg.id)}</span></span>
-      <span class="badge blue">BO_ ${Number(msg.id)}</span>
-      <span class="badge">${isExtendedId(msg.id) ? 'Extended CAN' : 'Standard CAN'}</span>
-      <span class="badge">DLC ${msg.dlc} Byte</span>
-      <span class="badge">Sender: ${esc(msg.sender)}</span>
-      <span class="badge">Cycle: ${esc(cycle)} ms</span>
-      <span class="badge">Send Type: ${esc(sendType)}</span>
-      <span class="spacer"></span>
-      <span class="badge ${hasIssues ? 'amber' : 'green'}"><i></i>${hasIssues ? esc(layoutIssueText(layout)) : 'Layout valid'}</span>
-    </div>
     <div class="pane-tabs">
       ${tabs.map(([id, label, extra]) => `<button class="pane-tab ${state.msgTab === id ? 'active' : ''}" data-action="msg-tab" data-tab="${id}">${label}${extra}</button>`).join('')}
     </div>
-    <div class="tab-content" data-scroll="dlgCenter" data-context="${state.msgTab === 'signals' ? 'messageSignals' : state.msgTab}">${content}</div>`;
+    <div class="tab-content ${state.msgTab === 'signals' ? 'signal-tab-content' : state.msgTab === 'layout' ? 'layout-tab-content' : ''}" ${state.msgTab === 'signals' || state.msgTab === 'layout' ? '' : 'data-scroll="dlgCenter"'}>${content}</div>`;
 }
 function signalsToolbarTemplate(msg) { return ''; }
 function definitionTemplate(msg, layout) {
   const doc = state.doc;
-  const hasIssues = layout.conflictPairs.length > 0 || layout.outOfRange.size > 0;
-  const pct = layout.total > 0 ? Math.round((layout.used / layout.total) * 100) : 0;
-  const sendTypeDef = findAttrDef(doc, 'GenMsgSendType');
-  const sendTypeInfo = attrInfo(doc, msg.attrs, 'GenMsgSendType');
-  const sendTypeOptions = (sendTypeDef?.enumValues || ['Cyclic', 'Event', 'IfActive', 'NoMsgSendType']).map(v => `<option value="${escAttr(v)}" ${sendTypeInfo.value === v ? 'selected' : ''}>${esc(v)}${!sendTypeInfo.explicit && state.showDefaults ? ' *' : ''}</option>`).join('');
-  const txChips = doc.nodes.map(n => {
-    const on = (msg.transmitters || []).includes(n.name);
-    return `<button class="chip-toggle ${on ? 'active' : ''}" data-action="toggle-transmitter" data-node="${escAttr(n.name)}"><i></i>${esc(n.name)}</button>`;
-  }).join('');
-  const muxCount = msg.signals.filter(s => s.multiplex !== 'none').length;
+  const frame = messageFrameType(doc, msg);
+  const dlcValues = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64];
+  if (!dlcValues.includes(Number(msg.dlc))) { dlcValues.push(Number(msg.dlc)); dlcValues.sort((a, b) => a - b); }
+  const dlcOptions = dlcValues.map(v => `<option value="${v}" ${Number(msg.dlc) === v ? 'selected' : ''}>${v}</option>`).join('');
+  const txMethod = attrColumnText(doc, msg.attrs, 'GenMsgSendType');
+  const cycle = attrColumnText(doc, msg.attrs, 'GenMsgCycleTime');
   return `<div class="tab-page">
-    <div class="def-grid">
-      <div class="def-left">
-        <fieldset class="groupbox">
-          <legend>Message Definition</legend>
-          <div class="form-row"><label>Name</label><div class="form-control"><input class="input mono" data-model="message" data-field="name" data-bind="def.name" value="${escAttr(msg.name)}" spellcheck="false" autocomplete="off" maxlength="64"></div></div>
-          <div class="form-row"><label>ID</label><div class="form-control"><input class="input mono" data-model="message" data-field="id" data-type="hexid" data-commit="1" data-bind="def.id" value="${formatId(msg.id)}" spellcheck="false" autocomplete="off" title="Accept 0x100 or decimal 256"><span class="unit">dec ${Number(msg.id)}</span></div></div>
-          <div class="form-row"><label>ID Format</label><div class="form-control"><input class="input" readonly value="${isExtendedId(msg.id) ? 'Extended (29-bit identifier)' : 'Standard (11-bit identifier)'}"></div></div>
-          <div class="form-row"><label>DLC</label><div class="form-control"><input class="input mono" type="number" min="0" max="64" step="1" data-model="message" data-field="dlc" data-type="int" data-commit="1" data-bind="def.dlc" value="${msg.dlc}"><span class="unit">Byte (0–64)</span></div></div>
-          <div class="form-row"><label>Sender</label><div class="form-control"><select class="input" data-model="message" data-field="sender" data-bind="def.sender">${nodeOptions(doc, msg.sender)}</select></div></div>
-          <div class="form-tip">报文标识符、长度与发送节点定义帧的传输格式。DLC 修改后请在 Layout 页检查信号是否超出范围。</div>
-        </fieldset>
-        <fieldset class="groupbox">
-          <legend>Layout Summary</legend>
-          <div class="summary-strip">
-            <div class="summary-metric"><span>Signals</span><strong>${msg.signals.length}</strong></div>
-            <div class="summary-metric"><span>Used Bits</span><strong>${layout.used} / ${layout.total}</strong></div>
-            <div class="summary-metric"><span>Free Bits</span><strong>${layout.free}</strong></div>
-            <div class="summary-metric"><span>Multiplexed</span><strong>${muxCount}</strong></div>
-            <span class="spacer"></span>
-            <div class="occ-wrap" title="${hasIssues ? layoutIssueText(layout) : 'Layout valid'}">
-              <div class="occ-bar ${hasIssues ? 'warn' : ''}"><i style="width:${pct}%"></i></div>
-              <span class="occ-text">${pct}%</span>
-            </div>
-          </div>
-        <div class="hint-line" style="margin-top:7px">${ICON.info}<span>在 Layout 页可拖拽信号调整起始位；双击信号或在 Signals 页右键可打开编辑器。</span></div>
-        </fieldset>
-      </div>
-      <div class="def-right">
-        <fieldset class="groupbox">
-          <legend>Transmission</legend>
-          <div class="form-row"><label>Cycle Time</label><div class="form-control"><input class="input mono" type="number" min="0" step="10" data-model="message" data-field="cycle" data-type="float" data-commit="1" data-bind="def.cycle" value="${escAttr(attrInfo(doc, msg.attrs, 'GenMsgCycleTime').value)}" placeholder="0"><span class="unit">ms · GenMsgCycleTime</span></div></div>
-          <div class="form-row"><label>Send Type</label><div class="form-control"><select class="input" data-model="message" data-field="attr" data-attr="GenMsgSendType" data-bind="def.sendType">${sendTypeOptions}</select><span class="unit">GenMsgSendType</span></div></div>
-          <div class="form-row"><label>Delay Time</label><div class="form-control"><input class="input mono" type="number" min="0" step="1" data-model="message" data-field="attr" data-attr="GenMsgDelayTime" data-type="float" data-commit="1" data-bind="def.delay" value="${escAttr(attrInfo(doc, msg.attrs, 'GenMsgDelayTime').value)}"><span class="unit">ms · GenMsgDelayTime</span></div></div>
-          <div class="form-row" style="align-items:flex-start"><label style="padding-top:4px">Tx Nodes</label><div class="form-control" style="flex-wrap:wrap"><div class="chip-cloud">${txChips || '<span class="muted">No network nodes defined</span>'}</div></div></div>
-          <div class="form-tip">Tx Nodes 对应 BO_TX_BU_；当前发送节点为 ${esc(msg.sender)}，其他节点可作为转发或测试节点。</div>
-        </fieldset>
-        <fieldset class="groupbox">
-          <legend>Comment</legend>
-          <textarea class="input" rows="4" data-model="message" data-field="comment" data-bind="def.comment" placeholder="Message comment (CM_ BO_)...">${esc(msg.comment || '')}</textarea>
-          <div class="form-tip" style="display:flex;justify-content:space-between;gap:8px"><span>CM_ BO_ ${Number(msg.id)}</span><span>${(msg.comment || '').length} chars</span></div>
-        </fieldset>
-      </div>
-    </div>
+    <fieldset class="groupbox">
+      <legend>Message Definition</legend>
+      <table class="prop-grid message-definition-grid">
+        <tr><th>Name</th><td><input class="prop-input mono" data-model="message" data-field="name" data-bind="def.name" value="${escAttr(msg.name)}" spellcheck="false" autocomplete="off"></td></tr>
+        <tr><th>Type</th><td><select class="prop-input" data-model="message" data-field="frameType" data-bind="def.frameType"><option value="standard" ${frame === 'standard' ? 'selected' : ''}>Standard Frame</option><option value="extended" ${frame === 'extended' ? 'selected' : ''}>Extended Frame</option></select></td></tr>
+        <tr><th>ID</th><td><input class="prop-input mono" data-model="message" data-field="id" data-type="hexid" data-commit="1" data-bind="def.id" value="${formatId(msg.id)}" spellcheck="false" autocomplete="off"></td></tr>
+        <tr><th>DLC</th><td><select class="prop-input" data-model="message" data-field="dlc" data-type="int" data-bind="def.dlc">${dlcOptions}</select></td></tr>
+        <tr><th>Transmitter</th><td class="prop-meta" title="Read-only">${esc(msg.sender)}</td></tr>
+        <tr><th>TxMethod</th><td class="prop-meta" title="Read-only">${esc(txMethod)}</td></tr>
+        <tr><th>CycleTime</th><td class="prop-meta" title="Read-only">${cycle === '—' ? '—' : `${esc(cycle)} ms`}</td></tr>
+      </table>
+      <div class="form-tip">Name、Type、ID、DLC 可直接编辑；Transmitter、TxMethod、CycleTime 为只读属性。信号位布局请在 Layout 页调整。</div>
+    </fieldset>
   </div>`;
 }
+
 function signalsTableTemplate(msg) {
   const doc = state.doc;
   const lookup = buildSignalGroupLookup(doc);
   const rows = msg.signals.map(sig => signalRowHtml(doc, msg, sig, signalGroupNames(lookup, msg, sig), sig.name === state.selectedSignalName)).join('');
-  return `<div class="sig-tab" style="height:100%">
-    ${msg.signals.length ? `<table class="lv signal-table" style="min-width:${SIGNAL_TABLE_MIN_WIDTH}px">
-      ${signalListHeadHtml()}
-      <tbody>${rows}</tbody>
-    </table>` : `<div class="lv-empty">No signals in this message. Right-click here (or use Edit ▸ New Signal...) to create one.</div>`}
+  const hasSelected = msg.signals.some(s => s.name === state.selectedSignalName);
+  return `<div class="sig-tab">
+    <div class="sig-table-scroll" data-scroll="dlgCenter">
+      ${msg.signals.length ? `<table class="lv signal-table" style="min-width:${SIGNAL_TABLE_MIN_WIDTH}px">
+        ${signalListHeadHtml()}
+        <tbody>${rows}</tbody>
+      </table>` : `<div class="lv-empty">No signals in this message. Use the Add button below to create one.</div>`}
+    </div>
+    <div class="signal-tab-footer">
+      <button class="btn sm primary" data-action="add-signal">${ICON.plus}Add</button>
+      <button class="btn sm danger" data-action="delete-signal" ${hasSelected ? '' : 'disabled'}>${ICON.trash}Remove</button>
+      <span class="hint">Select a signal row, then use Add / Remove. Double-click a row to edit.</span>
+    </div>
   </div>`;
 }
 
 /* ==========================================================================
    Layout tab with drag-able bit matrix
    ========================================================================== */
-const MATRIX_CELL_W = 50;
-const MATRIX_CELL_H = 34;
-const MATRIX_PAD = 3;
-
-function bitMatrixTemplate(msg, layout) {
+function layoutZOrderList(msg) {
+  const names = msg.signals.map(s => s.name);
+  const saved = state.layoutZOrder ? state.layoutZOrder[Number(msg.id)] : null;
+  if (!Array.isArray(saved)) return names;
+  const set = new Set(names);
+  const ordered = saved.filter(n => set.has(n));
+  names.forEach(n => { if (!ordered.includes(n)) ordered.push(n); });
+  return ordered;
+}
+function layoutMuxInfo(msg) {
+  const muxSignals = msg.signals.filter(s => s.multiplex === 'mux');
+  const activeMux = muxSignals.some(s => s.name === state.layoutMuxSignal) ? state.layoutMuxSignal : '';
+  const muxValues = [...new Set(msg.signals.filter(s => s.multiplex === 'muxed').map(s => Number(s.muxValue) || 0))].sort((a, b) => a - b);
+  const activeMuxValue = muxValues.includes(state.layoutMuxValue) ? state.layoutMuxValue : (muxValues[0] ?? 0);
+  return { muxSignals, activeMux, muxValues, activeMuxValue };
+}
+function visibleLayoutSignals(msg, muxInfo) {
+  const byName = new Map(msg.signals.map(s => [s.name, s]));
+  const ordered = layoutZOrderList(msg).map(n => byName.get(n)).filter(Boolean);
+  if (!muxInfo.activeMux) return ordered;
+  return ordered.filter(s => s.multiplex !== 'muxed' || (Number(s.muxValue) || 0) === muxInfo.activeMuxValue);
+}
+function bitMatrixTemplate(msg, layout, signals) {
   const dlc = msg.dlc;
-  if (dlc <= 0) return `<div class="lv-empty" style="min-width:280px">DLC is 0. Set the data length in the Definition tab first.</div>`;
+  if (dlc <= 0) return `<div class="lv-empty" style="min-width:280px;margin:16px">DLC is 0. Set the data length in the Definition tab first.</div>`;
+  const invert = !!state.layoutInvertBits;
+  const rowH = dlc <= 8 ? 54 : dlc <= 16 ? 46 : 40;
+  const headH = 44;
   const rows = [];
   for (let byte = 0; byte < dlc; byte++) {
     const cells = [];
-    for (let bit = 7; bit >= 0; bit--) cells.push(`<div class="bm-cell">${byte * 8 + bit}</div>`);
+    for (let col = 0; col < 8; col++) {
+      const bit = invert ? col : 7 - col;
+      cells.push(`<div class="bm-cell">${byte * 8 + bit}</div>`);
+    }
     rows.push(`<div class="bm-row">${cells.join('')}</div>`);
   }
-  const segments = [];
-  msg.signals.forEach(sig => {
+  const bars = [];
+  signals.forEach(sig => {
     if (!sig.length) return;
     const byByte = new Map();
     signalBits(sig).forEach(bit => {
@@ -18090,35 +18364,34 @@ function bitMatrixTemplate(msg, layout) {
       byByte.get(byte).push(b);
     });
     const selected = sig.name === state.selectedSignalName;
-    const conflict = layout.conflictMap.has(sig.name);
-    const bg = blendWithWhite(sig.color, selected ? 0.64 : 0.84);
-    const border = conflict ? '#CC0000' : shadeColor(sig.color, 0.68);
-    const fg = shadeColor(sig.color, selected ? 0.5 : 0.62);
+    const conflict = layout.conflictMap.has(sig.name) || layout.outOfRange.has(sig.name);
+    const bg = blendWithWhite(sig.color, selected ? 0.28 : 0.4);
     byByte.forEach((bits, byte) => {
-      const maxBit = Math.max(...bits), minBit = Math.min(...bits);
-      const left = (7 - maxBit) * MATRIX_CELL_W + MATRIX_PAD;
-      const top = byte * MATRIX_CELL_H + MATRIX_PAD;
-      const width = (maxBit - minBit + 1) * MATRIX_CELL_W - MATRIX_PAD * 2;
-      const height = MATRIX_CELL_H - MATRIX_PAD * 2;
-      const tip = `${sig.name} · ${sig.startBit}|${sig.length} · ${sig.byteOrder === 'intel' ? 'Intel' : 'Motorola'}${sig.multiplex === 'muxed' ? ` · m${sig.muxValue}` : sig.multiplex === 'mux' ? ' · M' : ''}`;
-      segments.push(`<div class="bm-seg ${selected ? 'selected' : ''} ${conflict ? 'conflict' : ''}" data-action="matrix-select" data-name="${escAttr(sig.name)}" style="left:${left}px;top:${top}px;width:${width}px;height:${height}px;--seg-bg:${bg};--seg-border:${border};--seg-color:${fg}" title="${escAttr(tip)}"><span class="bm-seg-label">${esc(sig.name)}</span></div>`);
+      const cols = bits.map(b => (invert ? b : 7 - b));
+      const cMin = Math.min(...cols), cMax = Math.max(...cols);
+      const leftPct = (cMin / 8) * 100;
+      const widthPct = ((cMax - cMin + 1) / 8) * 100;
+      const tip = `${sig.name} - ${sig.startBit}|${sig.length} - ${sig.byteOrder === 'intel' ? 'Intel' : 'Motorola'}${sig.multiplex === 'muxed' ? ` - m${sig.muxValue}` : sig.multiplex === 'mux' ? ' - M' : ''}`;
+      bars.push(`<div class="bm-seg ${selected ? 'selected' : ''} ${conflict ? 'conflict' : ''}" data-action="matrix-select" data-name="${escAttr(sig.name)}" style="left:${leftPct}%;top:${byte * rowH + 1}px;width:${widthPct}%;height:${rowH - 2}px;--seg-bg:${bg}" title="${escAttr(tip)}"><span class="bm-seg-name">${esc(sig.name)}</span><span class="bm-seg-tag lsb">lsb</span><span class="bm-seg-tag msb">msb</span><i class="bm-seg-line"></i><i class="bm-arr l"></i><i class="bm-arr r"></i></div>`);
     });
   });
   const labels = [];
-  for (let byte = 0; byte < dlc; byte++) labels.push(`<span>Byte ${byte}</span>`);
-  return `<div class="bit-matrix" style="--cw:${MATRIX_CELL_W}px;--ch:${MATRIX_CELL_H}px">
-    <div class="bm-head"><div class="bm-corner">Bit</div><div class="bm-bits">${[7, 6, 5, 4, 3, 2, 1, 0].map(b => `<span>${b}</span>`).join('')}</div></div>
+  for (let byte = 0; byte < dlc; byte++) labels.push(`<span>${byte}</span>`);
+  const headBits = invert ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+  return `<div class="bit-matrix" style="--lw:96px;--hh:${headH}px;--rh:${rowH}px">
+    <div class="bm-head"><div class="bm-corner"></div><div class="bm-bits">${headBits.map(b => `<span>${b}</span>`).join('')}</div></div>
     <div class="bm-content">
       <div class="bm-labels">${labels.join('')}</div>
-      <div class="bm-body" style="width:${8 * MATRIX_CELL_W}px;height:${dlc * MATRIX_CELL_H}px">
+      <div class="bm-body" style="height:${dlc * rowH}px">
         ${rows.join('')}
-        ${segments.join('')}
+        ${bars.join('')}
       </div>
     </div>
   </div>`;
 }
 function layoutTemplate(msg, layout) {
-  const sig = currentSignal() || msg.signals[0] || null;
+  const selected = currentSignal();
+  const sig = selected || msg.signals[0] || null;
   const total = msg.dlc * 8;
   const hasIssues = layout.conflictPairs.length > 0 || layout.outOfRange.size > 0;
   const pct = total > 0 ? Math.round((layout.used / total) * 100) : 0;
@@ -18126,43 +18399,435 @@ function layoutTemplate(msg, layout) {
   const canMinus = sig && sig.startBit > 0 && bitsInRange(testSig, sig.startBit - 1, sig.length);
   const canPlus = sig && sig.startBit < Math.max(0, total - 1) && bitsInRange(testSig, sig.startBit + 1, sig.length);
   const maxLen = sig ? maxLengthAtStart(msg, sig) : 0;
-  const legend = msg.signals.map(s => {
-    const active = s.name === state.selectedSignalName;
-    const conflict = layout.conflictMap.has(s.name) || layout.outOfRange.has(s.name);
-    return `<button class="legend-chip ${active ? 'active' : ''} ${conflict ? 'conflict' : ''}" data-action="matrix-select" data-name="${escAttr(s.name)}" title="${escAttr(`${s.name} · ${s.startBit}|${s.length}`)}"><i style="background:${s.color}"></i>${esc(s.name)}<span class="lg-meta">${s.startBit}|${s.length}</span></button>`;
-  }).join('');
+  const muxInfo = layoutMuxInfo(msg);
+  const signals = visibleLayoutSignals(msg, muxInfo);
+  const muxOptions = [`<option value="">-- No Multiplexor --</option>`]
+    .concat(muxInfo.muxSignals.map(s => `<option value="${escAttr(s.name)}" ${s.name === muxInfo.activeMux ? 'selected' : ''}>${esc(s.name)}</option>`)).join('');
+  const muxValueSelect = muxInfo.activeMux && muxInfo.muxValues.length
+    ? `<span class="lt-label" title="Multiplex value branch">mN</span><select class="lmux-val-select" data-model="ui" data-field="layout-mux-value" data-bind="lmux.val" title="Show multiplexed signals for this multiplex value">${muxInfo.muxValues.map(v => `<option value="${v}" ${v === muxInfo.activeMuxValue ? 'selected' : ''}>m${v}</option>`).join('')}</select>`
+    : '';
   return `<div class="tab-page layout-page ${state.showBitNumbers ? '' : 'hide-bitnums'}">
-    <div class="layout-toolbar">
-      <button class="btn sm" data-action="auto-arrange" ${msg.signals.length ? '' : 'disabled'} title="Pack all signals compactly; multiplexed signals with different mN may share bits">${ICON.sparkles}Auto Arrange</button>
-      <button class="btn sm" data-action="align-byte" ${sig ? '' : 'disabled'} title="Align selected signal to byte boundary">${ICON.target}Align Byte</button>
-      <button class="btn sm" data-action="place-free" ${sig ? '' : 'disabled'} title="Move selected signal to the nearest free position">${ICON.move}Place Free</button>
-      ${sig ? `<span class="lt-sep"></span>
-      <span class="lt-label">Start</span>
-      <div class="mini-stepper">
-        <button data-action="step-start" data-delta="-1" ${canMinus ? '' : 'disabled'} title="Startbit -1">−</button>
-        <input type="number" min="0" max="${Math.max(0, total - 1)}" step="1" data-model="signal" data-field="startBit" data-type="int" data-commit="1" data-bind="mx.start" value="${sig.startBit}" aria-label="Start bit">
-        <button data-action="step-start" data-delta="1" ${canPlus ? '' : 'disabled'} title="Startbit +1">+</button>
-      </div>
-      <span class="lt-label">Length</span>
-      <div class="mini-stepper">
-        <button data-action="step-length" data-delta="-1" ${sig.length > 1 ? '' : 'disabled'} title="Length -1">−</button>
-        <input type="number" min="1" max="64" step="1" data-model="signal" data-field="length" data-type="int" data-commit="1" data-bind="mx.length" value="${sig.length}" aria-label="Length">
-        <button data-action="step-length" data-delta="1" ${sig.length < maxLen ? '' : 'disabled'} title="Length +1">+</button>
-      </div>
-      <div class="seg">
-        <button class="${sig.byteOrder === 'intel' ? 'active' : ''}" data-action="set-byte-order" data-order="intel" title="Intel (Little Endian) @1">Intel</button>
-        <button class="${sig.byteOrder === 'motorola' ? 'active' : ''}" data-action="set-byte-order" data-order="motorola" title="Motorola (Big Endian) @0">Motorola</button>
+    <div class="layout-mux-bar">
+      <span class="lmux-label">Multiplexor Signal:</span>
+      <select class="lmux-select" data-model="ui" data-field="layout-mux" data-bind="lmux.select" title="Multiplexor signal">${muxOptions}</select>
+      ${muxValueSelect}
+      ${sig ? `<div class="lmux-right">
+        <span class="lt-label">Start</span>
+        <div class="mini-stepper">
+          <button data-action="step-start" data-delta="-1" ${canMinus ? '' : 'disabled'} title="Startbit -1">−</button>
+          <input type="number" min="0" max="${Math.max(0, total - 1)}" step="1" data-model="signal" data-field="startBit" data-type="int" data-commit="1" data-bind="mx.start" value="${sig.startBit}" aria-label="Start bit">
+          <button data-action="step-start" data-delta="1" ${canPlus ? '' : 'disabled'} title="Startbit +1">+</button>
+        </div>
+        <span class="lt-label">Length</span>
+        <div class="mini-stepper">
+          <button data-action="step-length" data-delta="-1" ${sig.length > 1 ? '' : 'disabled'} title="Length -1">−</button>
+          <input type="number" min="1" max="64" step="1" data-model="signal" data-field="length" data-type="int" data-commit="1" data-bind="mx.length" value="${sig.length}" aria-label="Length">
+          <button data-action="step-length" data-delta="1" ${sig.length < maxLen ? '' : 'disabled'} title="Length +1">+</button>
+        </div>
+        <div class="seg">
+          <button class="${sig.byteOrder === 'intel' ? 'active' : ''}" data-action="set-byte-order" data-order="intel" title="Intel (Little Endian) @1">Intel</button>
+          <button class="${sig.byteOrder === 'motorola' ? 'active' : ''}" data-action="set-byte-order" data-order="motorola" title="Motorola (Big Endian) @0">Motorola</button>
+        </div>
       </div>` : ''}
-      <span class="lt-spacer"></span>
-      <span class="layout-pill ${hasIssues ? (layout.conflictPairs.length ? 'danger' : 'warn') : ''}" title="${layout.used} of ${total} bits used"><i></i>${hasIssues ? esc(layoutIssueText(layout)) : 'Layout valid'}</span>
     </div>
-    <div class="layout-surface">
-      ${bitMatrixTemplate(msg, layout)}
-      <div class="layout-legend">
-        <span class="ll-title">${layout.used}/${total} bits</span>
-        ${legend || '<span class="muted">No signals defined. Use New Signal to add one.</span>'}
+    <div class="layout-body">
+      <div class="layout-left-panel">
+        <button class="lbtn" data-action="auto-arrange" ${msg.signals.length ? '' : 'disabled'} title="Auto arrange all signals">Arrange</button>
+        <div class="lbtn-gap"></div>
+        <button class="lbtn" data-action="layout-to-front" ${selected ? '' : 'disabled'} title="Bring selected signal to front">To Front</button>
+        <button class="lbtn" data-action="layout-to-back" ${selected ? '' : 'disabled'} title="Send selected signal to back">To Back</button>
+        <button class="lbtn" data-action="add-signal" title="Add a new signal to this message">Add...</button>
+        <button class="lbtn" data-action="delete-signal" ${selected ? '' : 'disabled'} title="Remove selected signal">Remove</button>
+        <div class="lbit-group">
+          <div class="lbit-title">Bit index</div>
+          <label><input type="checkbox" data-model="ui" data-field="option" data-option="layoutInvertBits" data-bind="opt.layoutInvertBits" ${state.layoutInvertBits ? 'checked' : ''}> Inverted</label>
+        </div>
       </div>
-      <div class="hint-line">${ICON.info}<span>Drag blocks to move · <kbd>←</kbd>/<kbd>→</kbd> 1 bit · <kbd>↑</kbd>/<kbd>↓</kbd> byte · <kbd>Esc</kbd> cancel · red hatch = overlap</span></div>
+      <div class="layout-grid-area">
+        <div class="layout-matrix-wrap" data-scroll="layoutMatrix">${bitMatrixTemplate(msg, layout, signals)}</div>
+        <div class="layout-statusbar">
+          <span>${layout.used}/${total} bits used (${pct}%)</span>
+          ${sig ? `<span class="lsb-sel"><i class="lsb-dot" style="background:${blendWithWhite(sig.color, 0.3)}"></i><span class="lsb-sel-name" title="${escAttr(sig.name)}">${esc(sig.name)}</span><span class="mono">${sig.startBit}|${sig.length} · ${sig.byteOrder === 'intel' ? 'Intel' : 'Motorola'}</span></span>` : ''}
+          <div class="lsb-right">
+            ${hasIssues ? `<span class="lsb-issue">${esc(layoutIssueText(layout))}</span>` : `<span>Layout valid</span>`}
+            <span>Drag to move · Double-click to edit · ←/→ 1 bit · ↑/↓ byte</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ==========================================================================
+   Test tab: message pack / unpack simulator
+   ========================================================================== */
+function testFrameRecord(msg) {
+  if (!state.testFrames || typeof state.testFrames !== 'object') state.testFrames = {};
+  if (!state.testDrafts || typeof state.testDrafts !== 'object') state.testDrafts = {};
+  if (!state.testStatus || typeof state.testStatus !== 'object') state.testStatus = {};
+  const key = String(Number(msg.id));
+  const dlc = Math.max(0, Math.trunc(Number(msg.dlc) || 0));
+  let rec = state.testFrames[key];
+  if (!rec || rec.docRef !== state.doc || !Array.isArray(rec.bytes)) {
+    const init = new Array(dlc).fill(0);
+    rec = state.testFrames[key] = { docRef: state.doc, bytes: init.slice(), initBytes: init.slice() };
+  } else if (rec.bytes.length !== dlc) {
+    const next = new Array(dlc).fill(0);
+    const init = new Array(dlc).fill(0);
+    for (let i = 0; i < Math.min(dlc, rec.bytes.length); i++) next[i] = rec.bytes[i] & 0xFF;
+    for (let i = 0; i < Math.min(dlc, (rec.initBytes || []).length); i++) init[i] = rec.initBytes[i] & 0xFF;
+    rec.bytes = next;
+    rec.initBytes = init;
+  }
+  return rec;
+}
+function hexByteText(v) { return (Number(v) & 0xFF).toString(16).toUpperCase().padStart(2, '0'); }
+function fmtTestNum(n) {
+  if (!Number.isFinite(n)) return String(n);
+  if (n === 0) return '0';
+  return String(Number(n.toPrecision(12)));
+}
+function writeTestRawBits(sig, rawU, bytes) {
+  const bits = signalBits(sig);
+  const len = bits.length;
+  const intel = sig.byteOrder !== 'motorola';
+  const totalBits = bytes.length * 8;
+  for (let i = 0; i < len; i++) {
+    const p = bits[i];
+    if (p < 0 || p >= totalBits) continue;
+    const shift = BigInt(intel ? i : len - 1 - i);
+    const mask = 1 << (p & 7);
+    if ((rawU >> shift) & 1n) bytes[p >> 3] |= mask;
+    else bytes[p >> 3] &= ~mask & 0xFF;
+  }
+}
+function packTestRawInteger(sig, value, bytes) {
+  const bits = signalBits(sig);
+  const len = bits.length;
+  if (!len) return false;
+  const mod = 1n << BigInt(len);
+  let minV = 0n, maxV = mod - 1n;
+  if (sig.signed) {
+    minV = -(1n << BigInt(len - 1));
+    maxV = (1n << BigInt(len - 1)) - 1n;
+  }
+  let v = value;
+  if (v < minV) v = minV;
+  if (v > maxV) v = maxV;
+  const rawU = v < 0n ? v + mod : v;
+  writeTestRawBits(sig, rawU, bytes);
+  return true;
+}
+function packTestRawNumber(sig, rawVal, bytes) {
+  if (!Number.isFinite(rawVal)) return false;
+  if (sig.valueType === 'float' || sig.valueType === 'double') {
+    const dv = new DataView(new ArrayBuffer(8));
+    let rawU;
+    if (sig.valueType === 'float') {
+      dv.setFloat32(0, rawVal, true);
+      rawU = BigInt(dv.getUint32(0, true));
+    } else {
+      dv.setFloat64(0, rawVal, true);
+      rawU = dv.getBigUint64(0, true);
+    }
+    writeTestRawBits(sig, rawU, bytes);
+    return true;
+  }
+  return packTestRawInteger(sig, BigInt(Math.round(rawVal)), bytes);
+}
+function packTestPhysical(sig, phys, bytes) {
+  const factor = Number(sig.factor ?? 1);
+  const offset = Number(sig.offset ?? 0);
+  if (!Number.isFinite(phys) || !Number.isFinite(factor) || factor === 0) return false;
+  return packTestRawNumber(sig, (phys - offset) / factor, bytes);
+}
+function decodeTestSignal(sig, bytes) {
+  const bits = signalBits(sig);
+  const len = bits.length;
+  const intel = sig.byteOrder !== 'motorola';
+  const totalBits = bytes.length * 8;
+  let rawU = 0n;
+  for (let i = 0; i < len; i++) {
+    const p = bits[i];
+    if (p < 0 || p >= totalBits) continue;
+    if ((bytes[p >> 3] >> (p & 7)) & 1) rawU |= (1n << BigInt(intel ? i : len - 1 - i));
+  }
+  const factor = Number(sig.factor ?? 1), offset = Number(sig.offset ?? 0);
+  const inRange = len > 0 && bits.every(b => b >= 0 && b < totalBits);
+  if (sig.valueType === 'float' || sig.valueType === 'double') {
+    const dv = new DataView(new ArrayBuffer(8));
+    let rawNumber;
+    if (sig.valueType === 'float') {
+      dv.setUint32(0, Number(rawU & 0xFFFFFFFFn), true);
+      rawNumber = dv.getFloat32(0, true);
+    } else {
+      dv.setBigUint64(0, rawU & 0xFFFFFFFFFFFFFFFFn, true);
+      rawNumber = dv.getFloat64(0, true);
+    }
+    const phys = rawNumber * factor + offset;
+    return { rawU, rawBig: null, rawNumber, rawText: fmtTestNum(rawNumber), phys, physText: fmtTestNum(phys), inRange };
+  }
+  let rawBig = rawU;
+  if (sig.signed && len > 0 && (rawU & (1n << BigInt(len - 1)))) rawBig = rawU - (1n << BigInt(len));
+  const rawNumber = Number(rawBig);
+  const phys = rawNumber * factor + offset;
+  return { rawU, rawBig, rawNumber, rawText: rawBig.toString(), phys, physText: fmtTestNum(phys), inRange };
+}
+function parseTestRawBigInt(text) {
+  const s = String(text ?? '').trim();
+  const m = s.match(/^([+-]?)(0[xX][0-9a-fA-F]+|\d+)$/);
+  if (!m) return null;
+  try {
+    const mag = BigInt(m[2]);
+    return m[1] === '-' ? -mag : mag;
+  } catch (_) { return null; }
+}
+function testMuxContext(msg, bytes) {
+  const muxor = msg.signals.find(s => s.multiplex === 'mux') || null;
+  const muxRaw = muxor ? Number(decodeTestSignal(muxor, bytes).rawU) : 0;
+  const muxValues = [...new Set(msg.signals.filter(s => s.multiplex === 'muxed').map(s => Number(s.muxValue) || 0))].sort((a, b) => a - b);
+  const isActive = sig => {
+    if (sig.multiplex !== 'muxed') return true;
+    if (!muxor) return true;
+    return (Number(sig.muxValue) || 0) === muxRaw;
+  };
+  return { muxor, muxRaw, muxValues, isActive };
+}
+function autoSwitchTestMux(msg, sig, bytes) {
+  if (sig.multiplex !== 'muxed') return null;
+  const muxor = msg.signals.find(s => s.multiplex === 'mux');
+  if (!muxor) return null;
+  const target = Number(sig.muxValue) || 0;
+  const cur = Number(decodeTestSignal(muxor, bytes).rawU);
+  if (cur === target) return null;
+  packTestRawInteger(muxor, BigInt(target), bytes);
+  return target;
+}
+function clearTestDrafts(msgId, keepKey = null) {
+  const drafts = state.testDrafts;
+  const prefix = `${Number(msgId)}:`;
+  Object.keys(drafts).forEach(k => { if (k.startsWith(prefix) && k !== keepKey) delete drafts[k]; });
+}
+function applyTestField(el, field, eventType) {
+  const msg = findMessage(state.doc, Number(el.dataset.msg)) || currentMessage();
+  if (!msg) return false;
+  state.selectedMessageId = msg.id;
+  const rec = testFrameRecord(msg);
+  const bytes = rec.bytes;
+  const msgId = Number(msg.id);
+  const drafts = state.testDrafts;
+  const isInput = eventType === 'input';
+
+  if (field === 'test-byte') {
+    const idx = Math.trunc(Number(el.dataset.index));
+    if (idx < 0 || idx >= bytes.length) return false;
+    const dKey = `${msgId}:byte:${idx}`;
+    if (!isInput) { delete drafts[dKey]; return true; }
+    const clean = String(el.value).trim().replace(/^0[xX]/i, '');
+    if (!/^[0-9a-fA-F]{1,2}$/.test(clean)) { delete drafts[dKey]; return false; }
+    bytes[idx] = parseInt(clean, 16);
+    clearTestDrafts(msgId, dKey);
+    drafts[dKey] = el.value;
+    state.testStatus[msgId] = `Byte ${idx} ← 0x${hexByteText(bytes[idx])}（已拆包刷新信号）`;
+    return true;
+  }
+  if (field === 'test-mux') {
+    const muxor = msg.signals.find(s => s.multiplex === 'mux');
+    const v = Number(el.value);
+    if (!muxor || !Number.isFinite(v)) return false;
+    packTestRawInteger(muxor, BigInt(Math.trunc(v)), bytes);
+    clearTestDrafts(msgId);
+    state.testStatus[msgId] = `复用分支切换至 m${Math.trunc(v)}（${muxor.name} = ${Math.trunc(v)}）`;
+    return true;
+  }
+
+  const sig = findSignal(msg, el.dataset.name);
+  if (!sig) return false;
+
+  if (field === 'test-enum') {
+    const v = Number(el.value);
+    if (!Number.isFinite(v)) return false;
+    packTestRawInteger(sig, BigInt(Math.trunc(v)), bytes);
+    const sw = autoSwitchTestMux(msg, sig, bytes);
+    clearTestDrafts(msgId);
+    state.selectedSignalName = sig.name;
+    state.testStatus[msgId] = `${sig.name} 设为枚举值 ${Math.trunc(v)}${sw !== null ? `（复用器自动切至 m${sw}）` : ''}`;
+    return true;
+  }
+
+  if (field === 'test-raw') {
+    const dKey = `${msgId}:r:${sig.name}`;
+    if (!isInput) { delete drafts[dKey]; return true; }
+    let ok = false;
+    if (sig.valueType === 'float' || sig.valueType === 'double') {
+      const s = String(el.value).trim();
+      const n = s === '' ? NaN : Number(s);
+      if (Number.isFinite(n)) ok = packTestRawNumber(sig, n, bytes);
+    } else {
+      const v = parseTestRawBigInt(el.value);
+      if (v !== null) ok = packTestRawInteger(sig, v, bytes);
+    }
+    if (!ok) { delete drafts[dKey]; return false; }
+    const sw = autoSwitchTestMux(msg, sig, bytes);
+    clearTestDrafts(msgId, dKey);
+    drafts[dKey] = el.value;
+    state.selectedSignalName = sig.name;
+    state.testStatus[msgId] = `${sig.name} 总线值已装包${sw !== null ? `，复用器自动切至 m${sw}` : ''}`;
+    return true;
+  }
+
+  if (field === 'test-phys') {
+    const dKey = `${msgId}:p:${sig.name}`;
+    if (!isInput) { delete drafts[dKey]; return true; }
+    const s = String(el.value).trim();
+    const n = s === '' ? NaN : Number(s);
+    const ok = Number.isFinite(n) ? packTestPhysical(sig, n, bytes) : false;
+    if (!ok) { delete drafts[dKey]; return false; }
+    const sw = autoSwitchTestMux(msg, sig, bytes);
+    clearTestDrafts(msgId, dKey);
+    drafts[dKey] = el.value;
+    state.selectedSignalName = sig.name;
+    state.testStatus[msgId] = `${sig.name} 物理值已换算装包${sw !== null ? `，复用器自动切至 m${sw}` : ''}`;
+    return true;
+  }
+  return false;
+}
+
+function testTabTemplate(msg) {
+  const rec = testFrameRecord(msg);
+  const bytes = rec.bytes;
+  const dlc = bytes.length;
+  const totalBits = dlc * 8;
+  const drafts = state.testDrafts || {};
+  const muxCtx = testMuxContext(msg, bytes);
+  const selName = msg.signals.some(s => s.name === state.selectedSignalName) ? state.selectedSignalName : null;
+  const selSig = selName ? findSignal(msg, selName) : null;
+  const selByteSet = new Set(selSig ? signalBits(selSig).map(b => Math.floor(b / 8)) : []);
+  const changedBytes = bytes.reduce((acc, v, i) => acc + (v !== rec.initBytes[i] ? 1 : 0), 0);
+  const usedBits = new Set();
+  msg.signals.forEach(s => signalBits(s).forEach(b => { if (b >= 0 && b < totalBits) usedBits.add(b); }));
+
+  const muxBarHtml = muxCtx.muxor ? (() => {
+    const m = muxCtx.muxor;
+    const opts = [];
+    if (!muxCtx.muxValues.includes(muxCtx.muxRaw)) opts.push(`<option value="${muxCtx.muxRaw}" selected>m${muxCtx.muxRaw}（当前原始值）</option>`);
+    muxCtx.muxValues.forEach(v => {
+      const vd = (m.valueDescriptions || []).find(x => Number(x.value) === v);
+      opts.push(`<option value="${v}" ${v === muxCtx.muxRaw ? 'selected' : ''}>m${v}${vd ? ' · ' + esc(vd.label) : ''}</option>`);
+    });
+    return `<div class="test-mux-bar" style="margin-bottom:10px;padding:7px 9px;border-radius:7px;background:#F8FAFC;border:1px solid #EDF1F7">
+      <span>复用器 <b class="mono">${esc(m.name)}</b> 当前值 <b class="mono">${muxCtx.muxRaw}</b></span>
+      <select data-model="ui" data-field="test-mux" data-msg="${Number(msg.id)}" data-bind="test.mux" title="切换复用分支（写入复用器原始值）">${opts.join('')}</select>
+      <span class="test-card-sub">切换分支只修改复用器位，其余数据位保持不变</span>
+    </div>`;
+  })() : '';
+
+  const byteColCount = dlc <= 16 ? Math.max(1, dlc) : 16;
+  const byteCards = bytes.map((b, i) => `
+    <div class="test-byte-card ${selByteSet.has(i) ? 'in-sig' : ''}" title="Byte ${i}（DBC 位 ${i * 8}–${i * 8 + 7}）">
+      <div class="test-byte-top"><span>B${i}</span><span>0x</span></div>
+      <input class="test-byte-input" type="text" inputmode="text" maxlength="2" autocomplete="off" spellcheck="false" value="${esc(Object.prototype.hasOwnProperty.call(drafts, `${Number(msg.id)}:byte:${i}`) ? drafts[`${Number(msg.id)}:byte:${i}`] : hexByteText(b))}" data-model="ui" data-field="test-byte" data-msg="${Number(msg.id)}" data-index="${i}" data-bind="test.b.${i}" aria-label="Byte ${i} Hex">
+    </div>`).join('');
+
+  const rowsHtml = msg.signals.map((s, idx) => {
+    const dec = decodeTestSignal(s, bytes);
+    const active = muxCtx.isActive(s);
+    const selected = s.name === selName;
+    const factor = Number(s.factor ?? 1), offset = Number(s.offset ?? 0);
+    const minV = Number(s.min), maxV = Number(s.max);
+    const hasRange = Number.isFinite(minV) && Number.isFinite(maxV) && maxV > minV;
+    const outOfRange = hasRange && Number.isFinite(dec.phys) && (dec.phys < minV - 1e-9 || dec.phys > maxV + 1e-9);
+    const rKey = `${Number(msg.id)}:r:${s.name}`, pKey = `${Number(msg.id)}:p:${s.name}`;
+    const rHasDraft = Object.prototype.hasOwnProperty.call(drafts, rKey);
+    const pHasDraft = Object.prototype.hasOwnProperty.call(drafts, pKey);
+    const rVal = rHasDraft ? drafts[rKey] : dec.rawText;
+    const pVal = pHasDraft ? drafts[pKey] : dec.physText;
+    const pDraftNum = pHasDraft ? Number(String(drafts[pKey]).trim()) : NaN;
+    const quantNote = pHasDraft && String(drafts[pKey]).trim() !== '' && Number.isFinite(pDraftNum) && Math.abs(pDraftNum - dec.phys) > 1e-9;
+    const isFloat = s.valueType === 'float' || s.valueType === 'double';
+    const hexDigits = Math.max(2, Math.ceil(Math.max(1, s.length) / 4));
+    const rawHex = '0x' + (dec.rawU & ((1n << BigInt(Math.max(1, s.length))) - 1n)).toString(16).toUpperCase().padStart(hexDigits, '0');
+    const orderShort = s.byteOrder === 'motorola' ? 'Motorola' : 'Intel';
+
+    const vdInfo = signalValueDescriptionInfo(state.doc, s);
+    let descCell;
+    if (vdInfo.items.length) {
+      const matched = vdInfo.items.find(v => Number(v.value) === dec.rawNumber);
+      const srcTip = vdInfo.source === 'table' ? `值表 ${vdInfo.table.name}` : '本地 VAL_';
+      const opts = [`<option value="" disabled ${matched ? '' : 'selected'}>Raw ${esc(dec.rawText)}（无匹配枚举）</option>`]
+        .concat(vdInfo.items.map(v => `<option value="${Number(v.value)}" ${matched && Number(v.value) === dec.rawNumber ? 'selected' : ''}>${esc(v.label)} (${Number(v.value)})</option>`));
+      descCell = `<select class="test-enum-select" data-model="ui" data-field="test-enum" data-msg="${Number(msg.id)}" data-name="${escAttr(s.name)}" data-bind="test.e.${idx}" title="值来源：${escAttr(srcTip)}；选择枚举值直接写入原始值">${opts.join('')}</select>`;
+    } else {
+      descCell = `<div class="test-range-text">[${fmtNum(s.min)} | ${fmtNum(s.max)}]${s.unit ? ' ' + esc(s.unit) : ''}</div><div class="test-meta-line">×${fmtNum(factor)} + ${fmtNum(offset)}</div>`;
+    }
+
+    const muxChip = s.multiplex === 'mux' ? '<span class="chip amber">M</span>' : s.multiplex === 'muxed' ? `<span class="chip green">m${s.muxValue}</span>` : '';
+    const statusBadges = [
+      s.multiplex === 'mux' ? '<span class="test-badge blue">复用器</span>' : active ? '<span class="test-badge green">Active</span>' : `<span class="test-badge muted" title="当前复用器值 ${muxCtx.muxRaw} 与该分支 m${s.muxValue} 不一致">未激活 m${s.muxValue}</span>`,
+      outOfRange ? '<span class="test-badge amber" title="物理值超出定义范围">超范围</span>' : ''
+    ].filter(Boolean).join(' ');
+
+    return `<tr class="${selected ? 'sel ' : ''}${!active ? 'inactive' : ''}">
+      <td>
+        <div class="test-sig-name"><i class="test-sig-dot" style="background:${s.color || '#2563EB'}"></i><button class="test-sig-link" data-action="test-select-signal" data-msg="${Number(msg.id)}" data-name="${escAttr(s.name)}" title="选中信号并在上方高亮其占用字节">${esc(s.name)}</button>${muxChip}</div>
+        <div class="test-meta-line">${valueTypeLabel(s)}${dec.inRange ? '' : ' · 超出 DLC 位域'}</div>
+      </td>
+      <td><span class="mono" style="font-size:11px">${s.startBit}|${s.length}</span><div class="test-meta-line">${orderShort}</div></td>
+      <td>
+        <div class="test-raw-wrap">
+          <input class="test-val-input" type="text" ${isFloat ? 'inputmode="decimal"' : ''} autocomplete="off" spellcheck="false" value="${esc(rVal)}" data-model="ui" data-field="test-raw" data-msg="${Number(msg.id)}" data-name="${escAttr(s.name)}" data-bind="test.r.${idx}" title="总线原始值（支持十进制或 0x 十六进制；输入后自动装包更新数据帧）" aria-label="${escAttr(s.name)} 总线原始值">
+          ${!isFloat ? `<span class="test-raw-hex" title="当前位模式（无符号十六进制）">${esc(rawHex)}</span>` : ''}
+        </div>
+      </td>
+      <td>
+        <div class="test-phys-wrap">
+          <input class="test-val-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${esc(pVal)}" data-model="ui" data-field="test-phys" data-msg="${Number(msg.id)}" data-name="${escAttr(s.name)}" data-bind="test.p.${idx}" title="物理值：写入时按 (物理值 - offset) / factor 反算原始值并装包" aria-label="${escAttr(s.name)} 物理值">
+          ${s.unit ? `<span class="test-phys-unit" title="${escAttr(s.unit)}">${esc(s.unit)}</span>` : ''}
+        </div>
+        ${quantNote ? `<div class="test-sub-hint">按精度换算后物理值 = ${esc(dec.physText)}</div>` : ''}
+      </td>
+      <td>${descCell}</td>
+      <td><div style="display:flex;flex-wrap:wrap;gap:4px">${statusBadges}</div></td>
+    </tr>`;
+  }).join('');
+
+  const statusText = (state.testStatus && state.testStatus[Number(msg.id)]) || '就绪：可直接修改任意字节、总线原始值或物理值进行双向联动测试';
+
+  return `<div class="test-page">
+    <div class="test-card">
+      <div class="test-card-head">
+        <div class="test-card-title">Message 数据包 <span class="test-badge blue mono">DLC ${msg.dlc} · ${totalBits} bit</span></div>
+        <span class="test-card-sub">${msg.signals.length} 个信号 · 已占 ${usedBits.size}/${totalBits} bit · 与初始快照相比 ${changedBytes} 字节不同</span>
+        <div class="test-card-actions">
+          <button class="btn sm" data-action="test-fill" data-mode="zero" data-msg="${Number(msg.id)}" title="全部字节填充 0x00">全 0x00</button>
+          <button class="btn sm" data-action="test-fill" data-mode="ff" data-msg="${Number(msg.id)}" title="全部字节填充 0xFF">全 0xFF</button>
+          <button class="btn sm" data-action="test-fill" data-mode="random" data-msg="${Number(msg.id)}" title="生成随机数据帧并拆包">随机数据</button>
+          <button class="btn sm" data-action="test-reset" data-msg="${Number(msg.id)}" title="恢复为首次打开 Test 页时的初始快照">恢复初始</button>
+          <button class="btn sm" data-action="test-copy-hex" data-msg="${Number(msg.id)}" title="复制完整 Hex 数据帧到剪贴板">复制 Hex</button>
+        </div>
+      </div>
+      <div class="test-card-body">
+        ${muxBarHtml}
+        <div class="test-byte-grid" style="grid-template-columns:repeat(${byteColCount}, minmax(52px, 1fr))">${byteCards || '<div class="lv-empty">DLC 为 0，请先在 Definition 页设置数据长度。</div>'}</div>
+      </div>
+    </div>
+    <div class="test-card">
+      <div class="test-card-head">
+        <div class="test-card-title">信号拆包 / 装包列表</div>
+        <span class="test-card-sub">蓝色边框字节 = 当前选中信号占用的字节（点击信号名切换）</span>
+      </div>
+      <div class="test-table-scroll">
+        <table class="test-sig-table">
+          <thead><tr>
+            <th>Signal</th><th class="col-len">Start|Len</th><th class="col-raw">总线值 Raw</th><th class="col-phys">物理值 Physical</th><th class="col-desc">值描述 / 范围</th><th class="col-state">状态</th>
+          </tr></thead>
+          <tbody>${rowsHtml || '<tr><td colspan="6"><div class="lv-empty">此报文暂无信号。可在 Signals 页或 Layout 页添加信号。</div></td></tr>'}</tbody>
+        </table>
+      </div>
+    </div>
+    <div class="test-foot">
+      <span><code>物理值 = 原始值 × factor + offset</code> · 修改帧字节只拆包、不改 DBC 定义；修改信号值只写入对应位，不影响其他无关位。原始整数超出位宽时自动截断到可表示范围。</span>
+      <span title="${escAttr(statusText)}">${esc(statusText.length > 64 ? statusText.slice(0, 64) + '…' : statusText)}</span>
     </div>
   </div>`;
 }
@@ -18309,9 +18974,8 @@ function receiversTabTemplate(msg) {
 
 function signalDialogTabs() {
   return [
-    ['definition', 'Definition', ''],
-    ['message', 'Message', ''],
     ['signal', 'Signal', ''],
+    ['message', 'Message', ''],
     ['receivers', 'Receivers', ''],
     ['valueDescriptions', 'ValueDescriptions', ''],
     ['attributes', 'Attributes', ''],
@@ -18326,59 +18990,69 @@ function signalEditorTemplate(msg, sig) {
   let content = '';
   switch (state.sigTab) {
     case 'message': content = signalMessageTabTemplate(msg, sig, layout); break;
-    case 'signal': content = signalSignalTabTemplate(msg, sig); break;
     case 'receivers': content = signalReceiversTabTemplate(msg, sig); break;
     case 'valueDescriptions': content = signalValueDescriptionsTabTemplate(msg, sig); break;
     case 'attributes': content = signalAttributesTabTemplate(msg, sig); break;
     case 'comment': content = signalCommentTabTemplate(msg, sig); break;
-    default: content = signalDefinitionTabTemplate(msg, sig, layout);
+    default: content = signalSignalTabTemplate(msg, sig, layout);
   }
-  const valueType = sig.valueType === 'float' ? 'Float' : sig.valueType === 'double' ? 'Double' : (sig.signed ? 'Signed' : 'Unsigned');
-  const muxText = sig.multiplex === 'mux' ? 'M' : sig.multiplex === 'muxed' ? `m${sig.muxValue}` : '';
   return `
-    <div class="msg-header">
-      <span class="msg-header-icon">${ICON.signal}</span>
-      <span class="msg-header-name">${esc(sig.name)}</span>
-      <span class="badge blue">${esc(msg.name)} · ${formatId(msg.id)}</span>
-      <span class="badge">Startbit ${sig.startBit} | Length ${sig.length}</span>
-      <span class="badge">${sig.byteOrder === 'motorola' ? 'Motorola' : 'Intel'}</span>
-      <span class="badge">${valueType}</span>
-      ${muxText ? `<span class="badge amber">Multiplex ${esc(muxText)}</span>` : ''}
-      ${sig.unit ? `<span class="badge">${esc(sig.unit)}</span>` : ''}
-      <span class="spacer"></span>
-    </div>
     <div class="pane-tabs">
       ${tabs.map(([id, label]) => `<button class="pane-tab ${state.sigTab === id ? 'active' : ''}" data-action="sig-tab" data-tab="${id}">${label}</button>`).join('')}
     </div>
     <div class="tab-content" data-scroll="dlgSignal">${content}</div>`;
 }
 
-function signalDefinitionTabTemplate(msg, sig, layout) {
+function signalSignalTabTemplate(msg, sig, layout) {
+  const doc = state.doc;
   const conflict = layout.conflictMap.get(sig.name);
   const out = layout.outOfRange.get(sig.name);
   const muxRow = sig.multiplex === 'muxed'
     ? `<tr><th>Mux Value</th><td><input class="prop-input mono" type="number" min="0" max="255" step="1" data-model="signal" data-field="muxValue" data-type="int" data-commit="1" data-bind="ds.muxValue" value="${sig.muxValue}"></td></tr>`
     : '';
   const warning = conflict || out
-    ? `<div class="status-box ${conflict ? 'danger' : 'warn'}" style="margin-bottom:10px">${ICON.warning}<span>${conflict ? `Signal overlaps with ${esc(conflict.map(c => `${c.other} (${formatBitRanges(c.bits)})`).join(', '))}.` : ''}${conflict && out ? ' ' : ''}${out ? `${out.length} bit(s) outside DLC ${msg.dlc}.` : ''}</span></div>`
+    ? `<div class="status-box ${conflict ? 'danger' : 'warn'}" style="margin-bottom:10px;grid-column:1 / -1">${ICON.warning}<span>${conflict ? `Signal overlaps with ${esc(conflict.map(c => `${c.other} (${formatBitRanges(c.bits)})`).join(', '))}.` : ''}${conflict && out ? ' ' : ''}${out ? `${out.length} bit(s) outside DLC ${msg.dlc}.` : ''}</span></div>`
     : '';
-  return `<div class="tab-page">
+  const hasInit = !!findAttrDef(doc, 'GenSigStartValue');
+  const formatDef = findAttrDef(doc, 'DisplayFormat');
+  const formatValue = attrInfo(doc, sig.attrs, 'DisplayFormat').value || 'Dec';
+  const formats = (formatDef && formatDef.enumValues && formatDef.enumValues.length) ? formatDef.enumValues : ['Dec', 'Hex', 'Bin'];
+  const formatOptions = formats.map(v => `<option value="${escAttr(v)}" ${formatValue === v ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  const vtName = signalValueTableName(sig);
+  const vtSelectOpts = [`<option value="" ${vtName ? '' : 'selected'}>— None —</option>`]
+    .concat(doc.valueTables.map(t => `<option value="${escAttr(t.name)}" ${t.name === vtName ? 'selected' : ''}>${esc(t.name)} (${t.values.length})</option>`));
+  if (vtName && !doc.valueTables.some(t => t.name === vtName)) vtSelectOpts.push(`<option value="${escAttr(vtName)}" selected>${esc(vtName)}（未定义）</option>`);
+  const dbcStmt = `SG_ ${sig.name} : ${sig.startBit}|${sig.length}@${sig.byteOrder === 'motorola' ? 0 : 1}${sig.signed ? '-' : '+'}`;
+  return `<div class="tab-page def-grid">
     ${warning}
     <fieldset class="groupbox">
       <legend>Signal Definition</legend>
       <table class="prop-grid">
         <tr><th>Name</th><td><input class="prop-input mono" data-model="signal" data-field="name" data-bind="ds.name" value="${escAttr(sig.name)}" spellcheck="false" autocomplete="off"></td></tr>
-        <tr><th>Message</th><td class="prop-meta">${esc(msg.name)} · ${formatId(msg.id)}</td></tr>
+        <tr><th>Message</th><td class="prop-meta" title="${escAttr(msg.name + ' · ' + formatId(msg.id))}">${esc(msg.name)} · ${formatId(msg.id)}</td></tr>
         <tr><th>Startbit</th><td><input class="prop-input mono" type="number" min="0" max="${Math.max(0, msg.dlc * 8 - 1)}" step="1" data-model="signal" data-field="startBit" data-type="int" data-commit="1" data-bind="ds.startBit" value="${sig.startBit}"></td></tr>
         <tr><th>Length</th><td><input class="prop-input mono" type="number" min="1" max="64" step="1" data-model="signal" data-field="length" data-type="int" data-commit="1" data-bind="ds.length" value="${sig.length}"></td></tr>
         <tr><th>Byte Order</th><td><select class="prop-input" data-model="signal" data-field="byteOrder" data-bind="ds.byteOrder"><option value="intel" ${sig.byteOrder === 'intel' ? 'selected' : ''}>Intel (Little Endian) · @1</option><option value="motorola" ${sig.byteOrder === 'motorola' ? 'selected' : ''}>Motorola (Big Endian) · @0</option></select></td></tr>
-        <tr><th>Value Type</th><td><select class="prop-input" data-model="signal" data-field="valueType" data-bind="ds.valueType"><option value="integer" ${sig.valueType === 'integer' ? 'selected' : ''}>Integer</option><option value="float" ${sig.valueType === 'float' ? 'selected' : ''}>Float (32 bit)</option><option value="double" ${sig.valueType === 'double' ? 'selected' : ''}>Double (64 bit)</option></select></td></tr>
-        <tr><th>Signed</th><td><select class="prop-input" data-model="signal" data-field="signed" data-bind="ds.signed"><option value="0" ${!sig.signed ? 'selected' : ''}>Unsigned</option><option value="1" ${sig.signed ? 'selected' : ''}>Signed</option></select></td></tr>
+        <tr><th>Value Type</th><td><select class="prop-input" data-model="signal" data-field="valueType" data-bind="ds.valueType">${signalValueTypeOptions(sig)}</select></td></tr>
         <tr><th>Multiplex</th><td><select class="prop-input" data-model="signal" data-field="multiplex" data-bind="ds.multiplex"><option value="none" ${sig.multiplex === 'none' ? 'selected' : ''}>No Multiplexing</option><option value="mux" ${sig.multiplex === 'mux' ? 'selected' : ''}>Multiplexor M</option><option value="muxed" ${sig.multiplex === 'muxed' ? 'selected' : ''}>Multiplexed mN</option></select></td></tr>
         ${muxRow}
-        <tr><th>DBC Statement</th><td class="prop-meta">SG_ ${esc(sig.name)} : ${sig.startBit}|${sig.length}@${sig.byteOrder === 'motorola' ? 0 : 1}${sig.signed ? '-' : '+'}</td></tr>
+        <tr><th>DBC Statement</th><td class="prop-meta" title="${escAttr(dbcStmt)}">${esc(dbcStmt)}</td></tr>
       </table>
       <div class="form-tip">Signal definitions are exported as SG_ statements inside BO_ ${Number(msg.id)} ${esc(msg.name)}.</div>
+    </fieldset>
+    <fieldset class="groupbox">
+      <legend>Signal Properties</legend>
+      <table class="prop-grid">
+        <tr><th>Factor</th><td><input class="prop-input mono" type="number" step="any" data-model="signal" data-field="factor" data-type="float" data-commit="1" data-bind="ds.factor" value="${fmtNum(sig.factor)}"></td></tr>
+        <tr><th>Offset</th><td><input class="prop-input mono" type="number" step="any" data-model="signal" data-field="offset" data-type="float" data-commit="1" data-bind="ds.offset" value="${fmtNum(sig.offset)}"></td></tr>
+        <tr><th>Minimum</th><td><input class="prop-input mono" type="number" step="any" data-model="signal" data-field="min" data-type="float" data-commit="1" data-bind="ds.min" value="${fmtNum(sig.min)}"></td></tr>
+        <tr><th>Maximum</th><td><input class="prop-input mono" type="number" step="any" data-model="signal" data-field="max" data-type="float" data-commit="1" data-bind="ds.max" value="${fmtNum(sig.max)}"></td></tr>
+        <tr><th>Unit</th><td><input class="prop-input" data-model="signal" data-field="unit" data-bind="ds.unit" value="${escAttr(sig.unit || '')}" placeholder="e.g. rpm" autocomplete="off"></td></tr>
+        <tr><th>Initial Value</th><td><input class="prop-input mono" data-model="signal" data-field="attr" data-attr="GenSigStartValue" data-commit="1" data-bind="ds.initialValue" value="${escAttr(hasInit ? attrInfo(doc, sig.attrs, 'GenSigStartValue').raw : '')}" placeholder="0" autocomplete="off"></td></tr>
+        <tr><th>Display Format</th><td><select class="prop-input" data-model="signal" data-field="attr" data-attr="DisplayFormat" data-bind="ds.displayFormat">${formatOptions}</select></td></tr>
+        <tr><th>Value Table</th><td><div style="display:flex;align-items:center;gap:5px"><select class="prop-input" style="flex:1;min-width:0" data-model="signal" data-field="attr" data-attr="ValueTable" data-bind="ds.valueTable" title="关联全局 Value Table（导出为 BA_ &quot;ValueTable&quot; SG_ 属性；条目在 ValueDescriptions 页查看）">${vtSelectOpts.join('')}</select><button class="btn sm" data-action="create-value-table-for-signal" data-msg="${Number(msg.id)}" data-name="${escAttr(sig.name)}" title="新建一个全局 Value Table 并关联到当前信号">新建</button></div></td></tr>
+      </table>
+      <div class="formula-preview">Physical value = raw × <b>${fmtNum(sig.factor)}</b> + (<b>${fmtNum(sig.offset)}</b>)${sig.unit ? ` ${esc(sig.unit)}` : ''}</div>
     </fieldset>
   </div>`;
 }
@@ -18394,7 +19068,7 @@ function signalMessageTabTemplate(msg, sig, layout) {
       <table class="prop-grid">
         <tr><th>Name</th><td class="prop-meta">${esc(msg.name)}</td></tr>
         <tr><th>ID</th><td class="prop-meta">${formatId(msg.id)} <span class="muted">(dec ${Number(msg.id)})</span></td></tr>
-        <tr><th>ID Format</th><td class="prop-meta">${isExtendedId(msg.id) ? 'Extended (29-bit)' : 'Standard (11-bit)'}</td></tr>
+        <tr><th>Type</th><td class="prop-meta">${messageFrameType(doc, msg) === 'extended' ? 'Extended Frame (29-bit)' : 'Standard Frame (11-bit)'}</td></tr>
         <tr><th>DLC</th><td class="prop-meta">${msg.dlc} Byte (${total} bit)</td></tr>
         <tr><th>Sender</th><td class="prop-meta">${esc(msg.sender)}</td></tr>
         <tr><th>Transmitters</th><td class="prop-meta">${esc((msg.transmitters || []).join(', ') || '—')}</td></tr>
@@ -18420,32 +19094,6 @@ function signalMessageTabTemplate(msg, sig, layout) {
   </div>`;
 }
 
-function signalSignalTabTemplate(msg, sig) {
-  const doc = state.doc;
-  const hasInit = !!findAttrDef(doc, 'GenSigStartValue');
-  const initValue = hasInit ? attrColumnText(doc, sig.attrs, 'GenSigStartValue') : '—';
-  const formatDef = findAttrDef(doc, 'DisplayFormat');
-  const formatValue = attrInfo(doc, sig.attrs, 'DisplayFormat').value || 'Dec';
-  const formats = (formatDef && formatDef.enumValues && formatDef.enumValues.length) ? formatDef.enumValues : ['Dec', 'Hex', 'Bin'];
-  const formatOptions = formats.map(v => `<option value="${escAttr(v)}" ${formatValue === v ? 'selected' : ''}>${esc(v)}</option>`).join('');
-  return `<div class="tab-page">
-    <fieldset class="groupbox">
-      <legend>Signal Properties</legend>
-      <table class="prop-grid">
-        <tr><th>Factor</th><td><input class="prop-input mono" type="number" step="any" data-model="signal" data-field="factor" data-type="float" data-commit="1" data-bind="ds.factor" value="${fmtNum(sig.factor)}"></td></tr>
-        <tr><th>Offset</th><td><input class="prop-input mono" type="number" step="any" data-model="signal" data-field="offset" data-type="float" data-commit="1" data-bind="ds.offset" value="${fmtNum(sig.offset)}"></td></tr>
-        <tr><th>Minimum</th><td><input class="prop-input mono" type="number" step="any" data-model="signal" data-field="min" data-type="float" data-commit="1" data-bind="ds.min" value="${fmtNum(sig.min)}"></td></tr>
-        <tr><th>Maximum</th><td><input class="prop-input mono" type="number" step="any" data-model="signal" data-field="max" data-type="float" data-commit="1" data-bind="ds.max" value="${fmtNum(sig.max)}"></td></tr>
-        <tr><th>Unit</th><td><input class="prop-input" data-model="signal" data-field="unit" data-bind="ds.unit" value="${escAttr(sig.unit || '')}" placeholder="e.g. rpm" autocomplete="off"></td></tr>
-        <tr><th>Initial Value</th><td><input class="prop-input mono" data-model="signal" data-field="attr" data-attr="GenSigStartValue" data-commit="1" data-bind="ds.initialValue" value="${escAttr(hasInit ? attrInfo(doc, sig.attrs, 'GenSigStartValue').raw : '')}" placeholder="0" autocomplete="off"></td></tr>
-        <tr><th>Display Format</th><td><select class="prop-input" data-model="signal" data-field="attr" data-attr="DisplayFormat" data-bind="ds.displayFormat">${formatOptions}</select></td></tr>
-        <tr><th>Value Type</th><td class="prop-meta">${sig.valueType === 'float' ? 'Float (32 bit)' : sig.valueType === 'double' ? 'Double (64 bit)' : (sig.signed ? 'Signed Integer' : 'Unsigned Integer')}</td></tr>
-      </table>
-      <div class="formula-preview">Physical value = raw × <b>${fmtNum(sig.factor)}</b> + (<b>${fmtNum(sig.offset)}</b>)${sig.unit ? ` ${esc(sig.unit)}` : ''}</div>
-    </fieldset>
-  </div>`;
-}
-
 function signalReceiversTabTemplate(msg, sig) {
   const doc = state.doc;
   const nodes = receiverNodesFor(doc, sig);
@@ -18464,12 +19112,30 @@ function signalReceiversTabTemplate(msg, sig) {
 }
 
 function signalValueDescriptionsTabTemplate(msg, sig) {
+  const doc = state.doc;
   const vdRows = sig.valueDescriptions.map((v, i) => `<div class="vd-row">
       <input class="prop-input mono" type="number" step="1" data-model="signal" data-field="valueDescValue" data-index="${i}" data-type="int" data-commit="1" data-bind="ds.v.${i}.value" value="${v.value}" aria-label="Raw value">
       <input class="prop-input" data-model="signal" data-field="valueDescLabel" data-index="${i}" data-bind="ds.v.${i}.label" value="${escAttr(v.label)}" placeholder="Description" aria-label="Description">
       <button class="prop-btn danger" data-action="remove-value-desc" data-index="${i}" title="Delete value description">${ICON.trash}</button>
     </div>`).join('');
+  const vtLinkName = signalValueTableName(sig);
+  const vtTable = signalValueTable(doc, sig);
+  let vtSection = '';
+  if (vtLinkName && !vtTable) {
+    vtSection = `<fieldset class="groupbox" style="margin-bottom:10px"><legend>Value Table</legend><div class="status-box warn">${ICON.warning}<span>关联的 Value Table「${esc(vtLinkName)}」在数据库中未定义，请重新选择或检查 VAL_TABLE_ 定义。</span></div></fieldset>`;
+  } else if (vtTable) {
+    const preview = vtTable.values.map(v => `<span class="chip" title="Raw ${v.value}">${v.value} = ${esc(v.label)}</span>`).join('') || '<span class="muted">No entries.</span>';
+    vtSection = `<fieldset class="groupbox" style="margin-bottom:10px">
+      <legend>Value Table · ${esc(vtTable.name)}</legend>
+      <div style="max-height:140px;overflow:auto;padding:2px 0 4px">${preview}</div>
+      <div class="details-section-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="btn sm" data-action="import-value-table" data-msg="${Number(msg.id)}" data-name="${escAttr(sig.name)}" ${vtTable.values.length ? '' : 'disabled'}>${ICON.plus}导入为本地 VAL_</button>
+        <span class="form-tip" style="margin:0">${sig.valueDescriptions.length ? '当前存在本地 VAL_，优先使用下方本地值描述。' : '未定义本地 VAL_ 时，拆包和枚举下拉使用此值表条目。'}</span>
+      </div>
+    </fieldset>`;
+  }
   return `<div class="tab-page">
+    ${vtSection}
     <fieldset class="groupbox">
       <legend>Value Descriptions (VAL_)</legend>
       <div class="vd-list">
@@ -18477,7 +19143,7 @@ function signalValueDescriptionsTabTemplate(msg, sig) {
         ${vdRows || '<div class="vd-empty">No value descriptions defined.</div>'}
       </div>
       <div class="details-section-actions"><button class="btn sm" data-action="add-value-desc">${ICON.plus}Add Value Description</button></div>
-      <div class="form-tip">Value descriptions are exported as <b>VAL_ ${Number(msg.id)} ${esc(sig.name)} ... ;</b> and shown in the ValueTable column as VAL_.</div>
+      <div class="form-tip">本地值描述导出为 <b>VAL_ ${Number(msg.id)} ${esc(sig.name)} ... ;</b>；关联的全局值表通过 <b>BA_ "ValueTable"</b> 引用 VAL_TABLE_，可在 Signal 页的 Value Table 下拉框中切换。</div>
     </fieldset>
   </div>`;
 }
@@ -18498,6 +19164,28 @@ function signalCommentTabTemplate(msg, sig) {
       <textarea class="input" rows="6" data-model="signal" data-field="comment" data-bind="ds.comment" placeholder="Describe physical meaning, unit, scaling and special values of this signal...">${esc(sig.comment || '')}</textarea>
       <div class="code-preview"><span class="kw">CM_ SG_</span> ${Number(msg.id)} ${esc(sig.name)} "${esc(encodeDbcString(sig.comment || ''))}";</div>
       <div class="form-tip">Comments are stored as DBC CM_ statements.</div>
+    </fieldset>
+  </div>`;
+}
+
+function addSignalDialogTemplate(msg, draft, total) {
+  const kinds = [['signed', 'Signed'], ['unsigned', 'Unsigned'], ['float', 'IEEE Float'], ['double', 'IEEE Double']];
+  return `<div class="tab-page" style="padding:14px 16px">
+    <fieldset class="groupbox">
+      <legend>Signal Definition</legend>
+      <table class="prop-grid message-definition-grid">
+        <tr><th>Name</th><td><input class="prop-input mono" data-model="addSignal" data-field="name" data-bind="as.name" value="${escAttr(draft.name)}" spellcheck="false" autocomplete="off" maxlength="64"></td></tr>
+        <tr><th>Startbit</th><td><input class="prop-input mono" type="number" min="0" max="${Math.max(0, total - 1)}" step="1" data-model="addSignal" data-field="startBit" data-type="int" data-commit="1" data-bind="as.startBit" value="${draft.startBit}"></td></tr>
+        <tr><th>Length</th><td><input class="prop-input mono" type="number" min="1" max="64" step="1" data-model="addSignal" data-field="length" data-type="int" data-commit="1" data-bind="as.length" value="${draft.length}"></td></tr>
+        <tr><th>Byte Order</th><td><select class="prop-input" data-model="addSignal" data-field="byteOrder" data-bind="as.byteOrder"><option value="intel" ${draft.byteOrder === 'intel' ? 'selected' : ''}>Intel (Little Endian) @1</option><option value="motorola" ${draft.byteOrder === 'motorola' ? 'selected' : ''}>Motorola (Big Endian) @0</option></select></td></tr>
+        <tr><th>Value Type</th><td><select class="prop-input" data-model="addSignal" data-field="kind" data-bind="as.kind">${kinds.map(([v, l]) => `<option value="${v}" ${draft.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>
+        <tr><th>Factor</th><td><input class="prop-input mono" type="number" step="any" data-model="addSignal" data-field="factor" data-type="float" data-commit="1" data-bind="as.factor" value="${fmtNum(draft.factor)}"></td></tr>
+        <tr><th>Offset</th><td><input class="prop-input mono" type="number" step="any" data-model="addSignal" data-field="offset" data-type="float" data-commit="1" data-bind="as.offset" value="${fmtNum(draft.offset)}"></td></tr>
+        <tr><th>Minimum</th><td><input class="prop-input mono" type="number" step="any" data-model="addSignal" data-field="min" data-type="float" data-commit="1" data-bind="as.min" value="${fmtNum(draft.min)}"></td></tr>
+        <tr><th>Maximum</th><td><input class="prop-input mono" type="number" step="any" data-model="addSignal" data-field="max" data-type="float" data-commit="1" data-bind="as.max" value="${fmtNum(draft.max)}"></td></tr>
+        <tr><th>Unit</th><td><input class="prop-input" data-model="addSignal" data-field="unit" data-bind="as.unit" value="${escAttr(draft.unit)}" placeholder="e.g. rpm" autocomplete="off"></td></tr>
+      </table>
+      <div class="form-tip">Add signal to ${esc(msg.name)} [${formatId(msg.id)}]. Other properties can be edited after creation.</div>
     </fieldset>
   </div>`;
 }
@@ -18528,7 +19216,7 @@ function commMatrixTemplate() {
   visibleMessages(doc).forEach(msg => {
     const sigs = msg.signals.filter(sig => matchesQuery([msg.name, sig.name, formatId(msg.id), msg.sender, msg.comment, ...nodes.map(n => n.name)], q));
     if (!sigs.length) return;
-    bodyRows.push(`<tr class="msg-sep"><td colspan="${2 + nodes.length}">${esc(msg.name)}<span class="m-id">[${formatId(msg.id)}] · ${isExtendedId(msg.id) ? 'Extended' : 'Standard'} · DLC ${msg.dlc} · Sender ${esc(msg.sender)} · ${sigs.length} signals</span></td></tr>`);
+      bodyRows.push(`<tr class="msg-sep"><td colspan="${2 + nodes.length}">${esc(msg.name)}<span class="m-id">[${formatId(msg.id)}] · ${messageFrameType(doc, msg) === 'extended' ? 'Extended' : 'Standard'} · DLC ${msg.dlc} · Sender ${esc(msg.sender)} · ${sigs.length} signals</span></td></tr>`);
     sigs.forEach(sig => {
       const selected = Number(msg.id) === Number(state.selectedMessageId) && sig.name === state.selectedSignalName;
       const relCells = nodes.map(node => {
@@ -18666,10 +19354,10 @@ function aboutDialogBodyTemplate() {
   return `<div class="dialog-body">
       <div class="about-head">
         <div class="about-logo">${ICON.brand}</div>
-        <div><div class="about-title">Vector CANdb++ Editor</div><div class="about-sub">CAN Database Workbench · Interactive UI Mockup</div></div>
+        <div><div class="about-title">DbcStudio</div><div class="about-sub">CAN Database Workbench · Interactive UI Mockup</div></div>
       </div>
       <dl class="about-grid">
-        <dt>Product</dt><dd>CANdb++ Editor (Visual Mockup)</dd>
+        <dt>Product</dt><dd>DbcStudio</dd>
         <dt>Database</dt><dd>${esc(state.fileName)}</dd>
         <dt>DBC Version</dt><dd>${esc(state.doc.version)} · ${esc(state.doc.bitTiming?.baudrate || 0)} bit/s</dd>
         <dt>Model</dt><dd>DBC.Parser (Messages, Signals, Nodes, Attributes, Value Tables)</dd>
@@ -18681,7 +19369,7 @@ function aboutDialogBodyTemplate() {
 function helpDialogBodyTemplate() {
   return `<div class="dialog-body">
       <p><b>工作区：</b>主窗口仅保留 Overall View 树形导航与对象列表。单击选择对象，<b>双击</b> Message、Signal 或列表行可打开对应的编辑对话框窗口。</p>
-      <p><b>Message 编辑器：</b>包含 Definition、Signals、Transmitters、Receivers、Layout、Attributes、Comment 七个标签页。在 Signals 页双击信号可继续打开 Signal 编辑器。</p>
+      <p><b>Message 编辑器：</b>包含 Definition、Signals、Receivers、Layout、Attributes、Comment、Test 标签页。Definition 可编辑名称、Type、ID、DLC；Signals 页可新建/编辑/删除信号；Layout 页可拖拽调整信号矩阵；Test 页可在模拟数据帧上双向测试拆包与装包（修改帧字节联动信号总线值/物理值，修改信号值联动数据帧，不写入 DBC 定义）。</p>
       <p><b>Signal 编辑器：</b>集中编辑位定义、字节序、数值换算、接收节点、值描述和注释，并可直接跳转到 Layout。</p>
       <p><b>Layout：</b>拖拽信号块移动起始位；<b>←/→</b> 以 1 bit 微调，<b>↑/↓</b> 跨字节移动，<b>Esc</b> 取消拖拽。不同复用值的 mN 信号允许共享位，其余重叠以红色斜纹标出。</p>
       <p><b>按需弹窗：</b>Communications Matrix、Consistency Check、Output Log、Find Results 均从工具栏或菜单打开，关闭后返回主界面。</p>
@@ -18710,8 +19398,8 @@ function dialogLayerTemplate() {
         const msg = findMessage(doc, dlg.msgId);
         if (!msg) return '';
         return windowDialogTemplate({
-          type: 'message', icon: 'message', title: `Message - ${msg.name} [${formatId(msg.id)}]`, subtitle: 'Definition · Signals · Transmitters · Receivers · Layout · Attributes · Comment',
-          width: 1060, height: 620, index, body: messageWorkbenchTemplate(msg)
+          type: 'message', icon: 'message', title: `Message - ${msg.name} [${formatId(msg.id)}]`,
+          width: 1080, height: 650, index, body: messageWorkbenchTemplate(msg)
         });
       }
       case 'signal': {
@@ -18719,8 +19407,18 @@ function dialogLayerTemplate() {
         const sig = findSignal(msg, dlg.sigName);
         if (!msg || !sig) return '';
         return windowDialogTemplate({
-          type: 'signal', icon: 'signal', title: `Signal - ${sig.name}`, subtitle: `${msg.name} · ${formatId(msg.id)}`,
-          width: 880, height: 660, index, body: signalEditorTemplate(msg, sig)
+          type: 'signal', icon: 'signal', title: `Signal - ${sig.name}`,
+          width: 880, height: 600, index, body: signalEditorTemplate(msg, sig)
+        });
+      }
+      case 'addSignal': {
+        const msg = findMessage(doc, dlg.msgId);
+        const draft = state.addSignalDraft;
+        if (!msg || !draft) return '';
+        return windowDialogTemplate({
+          type: 'addSignal', icon: 'signal', title: `Add Signal - ${msg.name}`,
+          width: 560, index, body: addSignalDialogTemplate(msg, draft, Math.max(0, msg.dlc * 8)),
+          footer: '<span class="spacer"></span><button class="btn" data-action="close-dialog">Cancel</button><button class="btn primary" data-action="confirm-add-signal">Add</button>'
         });
       }
       case 'commMatrix':
@@ -18745,9 +19443,9 @@ function dialogLayerTemplate() {
       case 'settings':
         return windowDialogTemplate({ type: 'settings', icon: 'settings', title: 'Options - Settings', width: 450, index, body: settingsDialogBodyTemplate() });
       case 'about':
-        return windowDialogTemplate({ type: 'about', icon: 'about', title: 'About CANdb++ Editor', width: 470, index, body: aboutDialogBodyTemplate() });
+        return windowDialogTemplate({ type: 'about', icon: 'about', title: 'About DbcStudio', width: 470, index, body: aboutDialogBodyTemplate() });
       case 'help':
-        return windowDialogTemplate({ type: 'help', icon: 'help', title: 'CANdb++ Help', width: 560, index, body: helpDialogBodyTemplate() });
+        return windowDialogTemplate({ type: 'help', icon: 'help', title: 'DbcStudio Help', width: 560, index, body: helpDialogBodyTemplate() });
       default:
         return '';
     }
@@ -18794,7 +19492,7 @@ function render(resetKeys = []) {
       el.scrollLeft = scrollState[key].left;
     }
   });
-  document.title = `Vector CANdb++ Editor - [${state.filePath || state.fileName}]`;
+  document.title = `DbcStudio - [${state.filePath || state.fileName}]`;
   if (state.focusTarget) {
     const target = findByBind(app, state.focusTarget);
     state.focusTarget = null;
@@ -18884,7 +19582,7 @@ function renameAttrReferences(doc, oldName, newName) {
   doc.networkAttrs.forEach(a => { if (a.name === oldName) a.name = newName; });
 }
 
-function applyField(el) {
+function applyField(el, eventType = 'change') {
   const model = el.dataset.model;
   const field = el.dataset.field;
   const doc = state.doc;
@@ -18897,13 +19595,84 @@ function applyField(el) {
     }
     if (field === 'option') {
       const key = el.dataset.option;
-      if (!['showDefaults', 'showBitNumbers', 'confirmDelete'].includes(key)) return false;
+      if (!['showDefaults', 'showBitNumbers', 'confirmDelete', 'layoutInvertBits'].includes(key)) return false;
       const val = !!el.checked;
       if (state[key] === val) return false;
       state[key] = val;
       return true;
     }
+    if (field === 'layout-mux') {
+      if (state.layoutMuxSignal === el.value) return false;
+      state.layoutMuxSignal = el.value;
+      state.layoutMuxValue = null;
+      return true;
+    }
+    if (field === 'layout-mux-value') {
+      const v = Number(el.value);
+      if (!Number.isFinite(v) || state.layoutMuxValue === v) return false;
+      state.layoutMuxValue = v;
+      return true;
+    }
+    if (field && field.startsWith('test-')) return applyTestField(el, field, eventType);
     return false;
+  }
+
+  if (model === 'addSignal') {
+    const draft = state.addSignalDraft;
+    if (!draft) return false;
+    if (field === 'name') {
+      const v = String(el.value ?? '').trim() === '' ? '' : sanitizeIdent(el.value);
+      if (v === draft.name) return false;
+      draft.name = v;
+      return true;
+    }
+    switch (field) {
+      case 'kind': {
+        const v = ['unsigned', 'signed', 'float', 'double'].includes(el.value) ? el.value : 'unsigned';
+        if (draft.kind === v) return false;
+        draft.kind = v;
+        return true;
+      }
+      case 'byteOrder': {
+        const v = el.value === 'motorola' ? 'motorola' : 'intel';
+        if (draft.byteOrder === v) return false;
+        draft.byteOrder = v;
+        return true;
+      }
+      case 'startBit': {
+        const n = readNumber(el);
+        if (n === null) return false;
+        const msg = findMessage(doc, draft.msgId);
+        const total = msg ? Math.max(0, msg.dlc * 8) : 0;
+        const v = clampInt(n, 0, Math.max(0, total - 1), draft.startBit);
+        if (v === draft.startBit) return false;
+        draft.startBit = v;
+        return true;
+      }
+      case 'length': {
+        const n = readNumber(el);
+        if (n === null) return false;
+        const v = clampInt(n, 1, 64, draft.length);
+        if (v === draft.length) return false;
+        draft.length = v;
+        return true;
+      }
+      case 'factor':
+      case 'offset':
+      case 'min':
+      case 'max': {
+        const n = readNumber(el);
+        if (n === null || draft[field] === n) return false;
+        draft[field] = n;
+        return true;
+      }
+      case 'unit':
+        if (draft.unit === el.value) return false;
+        draft.unit = el.value;
+        return true;
+      default:
+        return false;
+    }
   }
 
   if (model === 'message') {
@@ -18923,8 +19692,36 @@ function applyField(el) {
       const oldId = Number(msg.id);
       msg.id = id;
       doc.signalGroups.forEach(g => { if (Number(g.messageId) === oldId) g.messageId = id; });
+      state.dialogs.forEach(d => { if ((d.type === 'message' || d.type === 'signal') && Number(d.msgId) === oldId) d.msgId = id; });
       state.selectedMessageId = id;
       if (Number(state.treeExpandedMsgId) === oldId) state.treeExpandedMsgId = id;
+      return true;
+    }
+    if (field === 'frameType') {
+      const want = el.value === 'extended';
+      const current = messageFrameType(doc, msg);
+      if ((want ? 'extended' : 'standard') === current) return false;
+      const vfDef = findAttrDef(doc, 'VFrameFormat');
+      if (vfDef) {
+        const curLabel = String(attrInfo(doc, msg.attrs, 'VFrameFormat').value || '');
+        const list = vfDef.enumValues || [];
+        const isFd = /FD/i.test(curLabel);
+        const prefer = want
+          ? (list.find(v => /^Extended/i.test(v) && isFd && /FD/i.test(v)) || list.find(v => /^Extended/i.test(v)))
+          : (list.find(v => /^Standard/i.test(v) && isFd && /FD/i.test(v)) || list.find(v => /^Standard/i.test(v)));
+        if (!prefer) return false;
+        msg.attrs.VFrameFormat = prefer;
+        return true;
+      }
+      const oldId = Number(msg.id) >>> 0;
+      const base = oldId & 0x7FFFFFFF;
+      const newId = want ? ((base | 0x80000000) >>> 0) : (base & 0x7FF);
+      if (newId === oldId) return false;
+      msg.id = newId;
+      doc.signalGroups.forEach(g => { if (Number(g.messageId) === oldId) g.messageId = newId; });
+      state.dialogs.forEach(d => { if ((d.type === 'message' || d.type === 'signal') && Number(d.msgId) === oldId) d.msgId = newId; });
+      state.selectedMessageId = newId;
+      if (Number(state.treeExpandedMsgId) === oldId) state.treeExpandedMsgId = newId;
       return true;
     }
     if (field === 'dlc') {
@@ -19028,8 +19825,15 @@ function applyField(el) {
       }
       case 'valueType': {
         const v = el.value;
-        if (!['integer', 'float', 'double'].includes(v) || v === sig.valueType) return false;
-        sig.valueType = v;
+        let valueType, signed;
+        if (v === 'signed') { valueType = 'integer'; signed = true; }
+        else if (v === 'unsigned' || v === 'integer') { valueType = 'integer'; signed = false; }
+        else if (v === 'float') { valueType = 'float'; signed = false; }
+        else if (v === 'double') { valueType = 'double'; signed = false; }
+        else return false;
+        if (sig.valueType === valueType && !!sig.signed === signed) return false;
+        sig.valueType = valueType;
+        sig.signed = signed;
         return true;
       }
       case 'byteOrder': {
@@ -19097,7 +19901,11 @@ function applyField(el) {
       const v = sanitizeIdent(el.value);
       if (!v || v === table.name) return false;
       if (doc.valueTables.some((t, i) => i !== ti && t.name === v)) return false;
+      const oldName = table.name;
       table.name = v;
+      doc.messages.forEach(m => m.signals.forEach(s => {
+        if (s.attrs && signalValueTableName(s) === oldName) s.attrs.ValueTable = v;
+      }));
       return true;
     }
     const row = table.values[ri];
@@ -19426,7 +20234,7 @@ function startSignalDrag(e) {
   const cellH = rect.height / Math.max(1, msg.dlc);
   const col = clampInt(Math.floor((e.clientX - rect.left) / cellW), 0, 7);
   const row = clampInt(Math.floor((e.clientY - rect.top) / cellH), 0, Math.max(0, msg.dlc - 1));
-  const numeric = row * 8 + (7 - col);
+  const numeric = row * 8 + (state.layoutInvertBits ? col : 7 - col);
   const bits = signalBits(sig);
   let offset = bits.indexOf(numeric);
   if (offset < 0) offset = 0;
@@ -19456,7 +20264,7 @@ function onSignalDragMove(e) {
   const cellH = rect.height / drag.msg.dlc;
   const col = clampInt(Math.floor((e.clientX - rect.left) / cellW), 0, 7);
   const row = clampInt(Math.floor((e.clientY - rect.top) / cellH), 0, drag.msg.dlc - 1);
-  const numeric = row * 8 + (7 - col);
+  const numeric = row * 8 + (state.layoutInvertBits ? col : 7 - col);
   const newStart = numeric - drag.offset;
   if (newStart === drag.sig.startBit) return;
   if (!bitsInRange({ ...drag.sig, __totalBits: drag.msg.dlc * 8 }, newStart, drag.sig.length)) return;
@@ -19479,6 +20287,7 @@ function finishDrag(cancel) {
   if (drag.moved) {
     pushUndo(drag.snapshot);
     state.dirty = true;
+    state.lastLayoutTap = null;
     logLine('Layout', `Signal '${drag.sig.name}' moved to startbit ${drag.sig.startBit} (${drag.sig.length} bit).`);
     const layout = analyzeLayout(drag.msg);
     const conflict = layout.conflictMap.has(drag.sig.name);
@@ -19487,6 +20296,17 @@ function finishDrag(cancel) {
     if (conflict || out) showToast(`Layout issue for ${drag.sig.name}: ${conflict ? 'signal overlaps another signal' : 'signal extends beyond DLC'}`, 'error');
     else showToast(`Moved ${drag.sig.name} to startbit ${drag.sig.startBit}`, 'success');
   } else {
+    const now = Date.now();
+    const prev = state.lastLayoutTap;
+    if (prev && prev.name === drag.sig.name && Number(drag.msg.id) === prev.msgId && now - prev.time < 420) {
+      state.lastLayoutTap = null;
+      state.selectedSignalName = drag.sig.name;
+      state.detailsTab = 'signal';
+      state.sigTab = 'signal';
+      pushDialog({ type: 'signal', msgId: Number(drag.msg.id), sigName: drag.sig.name });
+    } else {
+      state.lastLayoutTap = { name: drag.sig.name, msgId: Number(drag.msg.id), time: now };
+    }
     render();
   }
 }
@@ -19522,7 +20342,22 @@ function openSingletonDialog(dialog) {
   state.openMenu = null;
 }
 function closeTopDialog() {
-  state.dialogs.pop();
+  const dialog = state.dialogs.pop();
+  if (dialog && dialog.type === 'addSignal') state.addSignalDraft = null;
+}
+function openAddSignalDialog(msg) {
+  if (!msg) { showToast('Create or select a message before adding a signal.', 'error'); return; }
+  const name = uniqueName(msg.signals.map(s => s.name), 'NewSignal');
+  const total = msg.dlc * 8;
+  const length = Math.min(8, Math.max(1, total || 1));
+  const probe = mkSig(name, 0, length);
+  const freeStart = findFreeStart(msg, probe, msg.signals, null);
+  state.addSignalDraft = {
+    msgId: Number(msg.id), name, startBit: freeStart === null ? 0 : freeStart, length,
+    byteOrder: 'intel', kind: 'unsigned', factor: 1, offset: 0, min: 0, max: 0, unit: ''
+  };
+  pushDialog({ type: 'addSignal', msgId: Number(msg.id) });
+  state.focusTarget = 'as.name';
 }
 function closeAllDialogs() { state.dialogs = []; }
 function openContextMenu(x, y, items) {
@@ -19586,6 +20421,13 @@ function handleNavigationAndMessageAction(action, el) {
       render(['center']);
       return true;
     }
+    case 'toggle-tree-section': {
+      const section = el.dataset.section;
+      if (!section || !Object.prototype.hasOwnProperty.call(state.treeSections, section)) return true;
+      state.treeSections[section] = !state.treeSections[section];
+      render();
+      return true;
+    }
     case 'toggle-tree-message': {
       const id = Number(el.dataset.id);
       if (!id) return true;
@@ -19642,7 +20484,7 @@ function handleNavigationAndMessageAction(action, el) {
       const target = currentSignal();
       if (!msg || !target) { showToast('No signal selected.', 'info'); return true; }
       state.detailsTab = 'signal';
-      state.sigTab = 'definition';
+      state.sigTab = 'signal';
       pushDialog({ type: 'signal', msgId: Number(msg.id), sigName: target.name });
       render(['dlgSignal']);
       return true;
@@ -19652,7 +20494,7 @@ function handleNavigationAndMessageAction(action, el) {
       const sigName = el.dataset.signal || state.selectedSignalName;
       if (!selectMessageState(msgId, { signalName: sigName })) return true;
       state.detailsTab = 'signal';
-      state.sigTab = 'definition';
+      state.sigTab = 'signal';
       pushDialog({ type: 'signal', msgId: Number(msgId), sigName });
       render(['dlgSignal']);
       return true;
@@ -19754,9 +20596,9 @@ function handleNavigationAndMessageAction(action, el) {
       if (msgId !== null) {
         state.dialogs = [];
         if (!selectMessageState(msgId, { signalName })) return true;
-        if (['BIT_OVERLAP', 'SIGNAL_OUT_OF_RANGE', 'EMPTY_SIGNAL'].includes(code)) state.msgTab = 'layout';
+        if (['BIT_OVERLAP', 'SIGNAL_OUT_OF_RANGE', 'EMPTY_SIGNAL', 'DUP_SIGNAL'].includes(code)) state.msgTab = 'layout';
         else if (code === 'NO_RECEIVER') state.msgTab = 'receivers';
-        else state.msgTab = 'signals';
+        else state.msgTab = 'definition';
         pushDialog({ type: 'message', msgId });
         render(['dlgCenter']);
       } else if (category) {
@@ -19879,26 +20721,50 @@ function handleNavigationAndMessageAction(action, el) {
       return true;
     }
     case 'add-signal': {
-      if (!msg) { showToast('Create or select a message before adding a signal.', 'error'); return true; }
-      const name = uniqueName(msg.signals.map(s => s.name), 'NewSignal');
-      const total = msg.dlc * 8;
-      const length = Math.min(8, Math.max(1, total || 1));
-      const probe = mkSig(name, 0, length);
-      const freeStart = findFreeStart(msg, probe, msg.signals, null);
-      const start = freeStart === null ? 0 : freeStart;
-      const receivers = msg.sender && msg.sender !== 'Vector__XXX' ? [msg.sender] : [];
+      openAddSignalDialog(msg);
+      if (state.addSignalDraft) render(['dlgAdd']);
+      return true;
+    }
+    case 'confirm-add-signal': {
+      const draft = state.addSignalDraft;
+      if (!draft) return true;
+      const owner = findMessage(doc, draft.msgId);
+      if (!owner) {
+        state.addSignalDraft = null;
+        state.dialogs = state.dialogs.filter(d => d.type !== 'addSignal');
+        render();
+        return true;
+      }
+      const existing = owner.signals.map(s => s.name);
+      let name = sanitizeIdent(draft.name || '');
+      if (!name) name = uniqueName(existing, 'NewSignal');
+      if (existing.includes(name)) name = uniqueName(existing, name);
+      const total = Math.max(0, owner.dlc * 8);
+      const length = clampInt(draft.length, 1, 64, 8);
+      const startBit = clampInt(draft.startBit, 0, Math.max(0, total - 1), 0);
       const color = SIGNAL_COLORS[totalSignalCount(doc) % SIGNAL_COLORS.length];
-      msg.signals.push(mkSig(name, start, length, { receivers, color }));
+      const receivers = owner.sender && owner.sender !== 'Vector__XXX' ? [owner.sender] : [];
+      const valueType = draft.kind === 'float' ? 'float' : draft.kind === 'double' ? 'double' : 'integer';
+      const signed = draft.kind === 'signed';
+      const num = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+      owner.signals.push(mkSig(name, startBit, length, {
+        byteOrder: draft.byteOrder === 'motorola' ? 'motorola' : 'intel',
+        signed, valueType,
+        factor: num(draft.factor, 1), offset: num(draft.offset, 0),
+        min: num(draft.min, 0), max: num(draft.max, 0),
+        unit: draft.unit || '', receivers, color
+      }));
       state.selectedSignalName = name;
-      state.msgTab = 'signals';
-      state.sigTab = 'definition';
-      state.detailsTab = 'signal';
-      pushDialog({ type: 'signal', msgId: Number(msg.id), sigName: name });
-      state.focusTarget = 'ds.name';
+      state.dialogs = state.dialogs.filter(d => d.type !== 'addSignal');
+      state.addSignalDraft = null;
       state.dirty = true;
-      logLine('Edit', `Signal '${name}' added to message '${msg.name}' at ${start}|${length}.`);
-      render(['center', 'dlgSignal']);
-      showToast(`Signal ${name} created (${start}|${length})`, 'success');
+      const hasMessageDialog = state.dialogs.some(d => d.type === 'message' && Number(d.msgId) === Number(owner.id));
+      if (hasMessageDialog && state.msgTab !== 'layout') state.msgTab = 'signals';
+      else state.category = 'messageSignals';
+      state.view = 'overview';
+      logLine('Edit', `Signal '${name}' added to message '${owner.name}' at ${startBit}|${length}.`);
+      render(['center', 'dlgCenter']);
+      showToast(`Signal ${name} added (${startBit}|${length})`, 'success');
       return true;
     }
     case 'delete-signal': {
@@ -19953,6 +20819,39 @@ function handleNavigationAndMessageAction(action, el) {
       render();
       return true;
     }
+    case 'create-value-table-for-signal': {
+      const tMsg = findMessage(state.doc, Number(el.dataset.msg)) || msg;
+      const tSig = findSignal(tMsg, el.dataset.name) || sig;
+      if (!tSig) return true;
+      const base = (sanitizeIdent(tSig.name) || 'ValueTable').slice(0, 28) + '_VT';
+      const name = uniqueName(doc.valueTables.map(t => t.name), base);
+      const values = tSig.valueDescriptions && tSig.valueDescriptions.length
+        ? tSig.valueDescriptions.map(v => ({ value: Number(v.value), label: String(v.label) }))
+        : [{ value: 0, label: 'Off' }, { value: 1, label: 'On' }];
+      doc.valueTables.push({ name, values });
+      tSig.attrs = tSig.attrs || {};
+      tSig.attrs.ValueTable = name;
+      state.selectedSignalName = tSig.name;
+      state.dirty = true;
+      logLine('Edit', `Created value table '${name}' and linked it to signal '${tSig.name}'.`);
+      render();
+      showToast(`已创建并关联值表 ${name}，可在 ValueDescriptions 页查看或导入`, 'success');
+      return true;
+    }
+    case 'import-value-table': {
+      const tMsg = findMessage(state.doc, Number(el.dataset.msg)) || msg;
+      const tSig = findSignal(tMsg, el.dataset.name) || sig;
+      const vtTable = tSig ? signalValueTable(doc, tSig) : null;
+      if (!tSig || !vtTable || !vtTable.values.length) return true;
+      tSig.valueDescriptions = vtTable.values.map(v => ({ value: Math.trunc(Number(v.value) || 0), label: String(v.label ?? '') }));
+      state.selectedMessageId = Number(tMsg.id);
+      state.selectedSignalName = tSig.name;
+      state.dirty = true;
+      logLine('Edit', `Imported value table '${vtTable.name}' (${vtTable.values.length} entries) into local VAL_ of '${tSig.name}'.`);
+      render();
+      showToast(`已导入 ${vtTable.name} 到 ${tSig.name} 的本地 VAL_`, 'success');
+      return true;
+    }
     case 'remove-value-desc': {
       if (!sig) return true;
       const index = Number(el.dataset.index);
@@ -19979,6 +20878,75 @@ function handleNavigationAndMessageAction(action, el) {
       if (sig.byteOrder === order) return true;
       sig.byteOrder = order;
       state.dirty = true;
+      render();
+      return true;
+    }
+    case 'layout-to-front': {
+      if (!msg || !sig) return true;
+      const order = layoutZOrderList(msg).filter(n => n !== sig.name);
+      order.push(sig.name);
+      state.layoutZOrder[Number(msg.id)] = order;
+      render();
+      return true;
+    }
+    case 'layout-to-back': {
+      if (!msg || !sig) return true;
+      const order = layoutZOrderList(msg).filter(n => n !== sig.name);
+      order.unshift(sig.name);
+      state.layoutZOrder[Number(msg.id)] = order;
+      render();
+      return true;
+    }
+    case 'test-fill': {
+      const tMsg = findMessage(state.doc, Number(el.dataset.msg)) || msg;
+      if (!tMsg) return true;
+      const rec = testFrameRecord(tMsg);
+      const mode = el.dataset.mode;
+      for (let i = 0; i < rec.bytes.length; i++) {
+        rec.bytes[i] = mode === 'ff' ? 0xFF : mode === 'random' ? Math.floor(Math.random() * 256) : 0;
+      }
+      clearTestDrafts(Number(tMsg.id));
+      state.testStatus[Number(tMsg.id)] = mode === 'ff' ? '已填充全 0xFF 并拆包' : mode === 'random' ? '已生成随机数据帧并拆包' : '已清零全部字节（全 0x00）';
+      render();
+      return true;
+    }
+    case 'test-reset': {
+      const tMsg = findMessage(state.doc, Number(el.dataset.msg)) || msg;
+      if (!tMsg) return true;
+      const rec = testFrameRecord(tMsg);
+      rec.bytes = (rec.initBytes || new Array(rec.bytes.length).fill(0)).slice();
+      clearTestDrafts(Number(tMsg.id));
+      state.testStatus[Number(tMsg.id)] = '已恢复初始快照并重新拆包';
+      render();
+      return true;
+    }
+    case 'test-copy-hex': {
+      const tMsg = findMessage(state.doc, Number(el.dataset.msg)) || msg;
+      if (!tMsg) return true;
+      const text = testFrameRecord(tMsg).bytes.map(hexByteText).join(' ');
+      const done = ok => showToast(ok ? `已复制 Hex 数据帧：${text}` : `复制失败，请手动复制：${text}`, ok ? 'success' : 'info');
+      const fallbackCopy = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          done(ok);
+        } catch (_) { done(false); }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => done(true)).catch(fallbackCopy);
+      } else fallbackCopy();
+      return true;
+    }
+    case 'test-select-signal': {
+      const tMsg = findMessage(state.doc, Number(el.dataset.msg)) || msg;
+      if (!tMsg) return true;
+      state.selectedMessageId = Number(tMsg.id);
+      state.selectedSignalName = el.dataset.name || state.selectedSignalName;
       render();
       return true;
     }
@@ -20216,7 +21184,11 @@ function handleMoreActions(action, el) {
       const table = doc.valueTables[ti];
       if (!table) return;
       if (!confirmAction(`Delete value table '${table.name}'?`)) return;
+      const delName = table.name;
       doc.valueTables.splice(ti, 1);
+      doc.messages.forEach(m => m.signals.forEach(s => {
+        if (s.attrs && signalValueTableName(s) === delName) delete s.attrs.ValueTable;
+      }));
       state.dirty = true;
       logLine('Edit', `Value table '${table.name}' deleted.`);
       render();
@@ -20280,6 +21252,13 @@ function handleMoreActions(action, el) {
 /* ==========================================================================
    Events & init
    ========================================================================== */
+function doubleClickKey(el) {
+  const dblAction = el.dataset.dblAction || '';
+  if (dblAction === 'open-message') return `msg:${el.dataset.id || ''}`;
+  if (dblAction === 'open-signal') return `sig:${el.dataset.msg || state.selectedMessageId}:${el.dataset.signal || el.dataset.name || ''}`;
+  return dblAction;
+}
+
 function hasDraggedFiles(event) {
   const types = event.dataTransfer && event.dataTransfer.types;
   if (!types) return false;
@@ -20295,7 +21274,7 @@ function init() {
     if (!el) return;
     if (el.tagName === 'SELECT' || el.type === 'checkbox' || el.dataset.commit === '1') return;
     const snap = makeSnapshot();
-    const changed = applyField(el);
+    const changed = applyField(el, 'input');
     if (changed) {
       if (el.dataset.model !== 'ui') {
         pushFieldUndo(snap, el);
@@ -20309,7 +21288,7 @@ function init() {
     const el = e.target.closest('[data-bind]');
     if (!el) return;
     const snap = makeSnapshot();
-    const changed = applyField(el);
+    const changed = applyField(el, 'change');
     if (changed) {
       if (el.dataset.model !== 'ui') {
         pushFieldUndo(snap, el);
@@ -20341,17 +21320,15 @@ function init() {
     // Double-click support independent of DOM replacement between clicks
     const dblAction = actionEl.dataset.dblAction || '';
     if (dblAction) {
-      const key = dblAction === 'open-message'
-        ? `msg:${actionEl.dataset.id || ''}`
-        : dblAction === 'open-signal'
-          ? `sig:${actionEl.dataset.msg || state.selectedMessageId}:${actionEl.dataset.signal || actionEl.dataset.name || ''}`
-          : dblAction;
+      const key = doubleClickKey(actionEl);
       const now = Date.now();
       if (state.lastClickKey === key && now - state.lastClickTime < 450) {
         state.lastClickKey = null;
         state.lastClickTime = 0;
         state.openMenu = null;
         state.contextMenu = null;
+        state.lastCustomDblKey = key;
+        state.lastCustomDblTime = now;
         handleAction(dblAction, actionEl);
         return;
       }
@@ -20430,8 +21407,15 @@ function init() {
   });
 
   app.addEventListener('dblclick', e => {
-    // Opening editors is handled on the second click so it survives DOM re-render between clicks.
-    if (e.target.closest('[data-dbl-action]')) e.preventDefault();
+    // Real mouse double-clicks are handled on the second click (survives DOM re-render between clicks).
+    // This native handler remains as a fallback for synthetic dblclick events.
+    if (e.target.closest('button') || e.target.closest('.tree-caret')) return;
+    const el = e.target.closest('[data-dbl-action]');
+    if (!el) return;
+    e.preventDefault();
+    const key = doubleClickKey(el);
+    if (state.lastCustomDblKey === key && Date.now() - state.lastCustomDblTime < 600) return;
+    handleAction(el.dataset.dblAction, el);
   });
 
   window.addEventListener('pointerdown', startSignalDrag);

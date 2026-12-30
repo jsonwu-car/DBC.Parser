@@ -1,0 +1,8 @@
+<UserControl x:Class="DBC.Parser.Gui.Views.SignalsCenterView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:DBC.Parser.Gui.Control">
+    <controls:SignalTableControl ItemsSource="{Binding SignalRows}"
+                                 SelectedItem="{Binding SelectedSignalRow, Mode=TwoWay}"
+                                 SignalActivated="Table_OnSignalActivated" />
+</UserControl>

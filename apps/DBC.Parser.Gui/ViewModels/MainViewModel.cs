@@ -1,871 +1,1415 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.Globalization;
 using System.IO;
 using System.Windows;
-using System.Windows.Data;
 using System.Windows.Input;
-using System.Windows.Media;
-using DBC.Parser.Gui.Infrastructure;
+using System.Windows.Threading;
+using DBC.Parser.Gui.Comm;
+using DBC.Parser.Gui.Data;
+using DBC.Parser.Gui.Data.Enums;
+using DBC.Parser.Gui.Data.Validation;
+using DBC.Parser.Gui.ViewModels.Dialogs;
 using DBC.Parser.Model;
 using DBC.Parser.Parsing;
-using DBC.Parser.Validation;
-using Microsoft.Win32;
 
 namespace DBC.Parser.Gui.ViewModels;
 
-public sealed class MainViewModel : ViewModelBase
+public sealed partial class MainViewModel : ViewModelBase
 {
-    private static readonly Brush HealthyBrush = CreateBrush("#16A34A");
-    private static readonly Brush WarningStateBrush = CreateBrush("#D97706");
-    private static readonly Brush ErrorStateBrush = CreateBrush("#DC2626");
-
-    private DocumentViewModel? _document;
-    private object? _selectedPayload;
-    private string? _currentFilePath;
-    private string _statusText = "就绪";
-    private string _searchText = string.Empty;
-    private string _messageFilter = string.Empty;
-    private string _signalFilter = string.Empty;
-    private IEntityPage? _currentContext;
-    private DocumentContextViewModel? _documentContext;
-    private AllSignalsContextViewModel? _allSignalsContext;
-    private int _outputTabIndex;
-    private IReadOnlyList<DbcDiagnostic> _diagnostics = Array.Empty<DbcDiagnostic>();
+    private readonly DispatcherTimer _toastTimer;
+    private DbcDocument _document = new();
+    private string _fileName = "Untitled.dbc";
+    private string _filePath = "Untitled.dbc";
+    private bool _hasDiskPath;
+    private bool _isDirty;
+    private string _findQuery = string.Empty;
+    private AppCategory _category = AppCategory.Messages;
+    private MessageTab _msgTab = MessageTab.Definition;
+    private SignalTab _sigTab = SignalTab.Signal;
+    private DetailsTab _detailsTab = DetailsTab.Signal;
+    private uint? _selectedMessageId;
+    private string? _selectedSignalName;
+    private bool _rootExpanded = true;
+    private bool _nodesExpanded;
+    private bool _messagesExpanded = true;
+    private bool _envExpanded;
+    private bool _groupsExpanded;
+    private bool _valueTablesExpanded;
+    private bool _attrDefsExpanded;
+    private uint? _treeExpandedMessageId;
+    private bool _showDefaults = true;
+    private bool _showBitNumbers = true;
+    private bool _confirmDelete = true;
+    private bool _layoutInvertBits;
+    private string _layoutMuxSignal = string.Empty;
+    private int? _layoutMuxValue;
+    private bool _isFileMenuOpen;
+    private bool _isEditMenuOpen;
+    private bool _isContextMenuOpen;
+    private bool _isFileDragActive;
+    private bool _isToastVisible;
+    private string _toastMessage = string.Empty;
+    private ToastKind _toastKind = ToastKind.Info;
+    private bool _syncingSelection;
+    private List<IssueItem> _issues = new();
+    private IssueSummary _issueSummary = new(0, 0, 0);
+    private DbcParseResult? _lastParseResult;
 
     public MainViewModel()
     {
-        OpenCommand = new RelayCommand(Open);
-        SaveCommand = new RelayCommand(Save);
-        SaveAsCommand = new RelayCommand(SaveAs);
-        NewCommand = new RelayCommand(NewDocument);
-        RefreshCommand = new RelayCommand(RefreshNavigation);
-        ShowDiagnosticsCommand = new RelayCommand(ShowDiagnostics);
-        ClearSearchCommand = new RelayCommand(() => SearchText = string.Empty);
-        ClearMessageFilterCommand = new RelayCommand(() => MessageFilter = string.Empty);
-        ClearSignalFilterCommand = new RelayCommand(() => SignalFilter = string.Empty);
-        OpenSignalCommand = new RelayCommand<SignalViewModel>(OpenSignal);
-        AboutCommand = new RelayCommand(ShowAbout);
-        ExitCommand = new RelayCommand(() => Application.Current.Shutdown());
+        _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.2) };
+        _toastTimer.Tick += (_, _) =>
+        {
+            _toastTimer.Stop();
+            IsToastVisible = false;
+        };
 
-        NewDocument();
+        InitializeCommands();
+        Dialogs.CollectionChanged += OnDialogsChanged;
+        LoadInitialDocument();
     }
 
-    public DocumentViewModel? Document
+    public event EventHandler? FocusFindRequested;
+    public event Action? ToastRequested;
+
+    public DbcDocument Document
     {
         get => _document;
         private set
         {
-            if (Set(ref _document, value))
-            {
-                OnPropertyChanged(nameof(WindowTitle));
-                OnPropertyChanged(nameof(DocumentTitle));
-                OnPropertyChanged(nameof(DocumentSubtitle));
-                RaiseStatistics();
-            }
+            if (ReferenceEquals(_document, value))
+                return;
+            _document = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(DocumentVersion));
+            OnPropertyChanged(nameof(MenuVersionText));
         }
     }
 
-    public ObservableCollection<TreeItemViewModel> Navigation { get; } = new();
-
-    public ObservableCollection<string> OutputLog { get; } = new();
-
-    public object? SelectedPayload
+    public DbcParseResult? LastParseResult
     {
-        get => _selectedPayload;
-        private set => Set(ref _selectedPayload, value);
+        get => _lastParseResult;
+        private set => SetProperty(ref _lastParseResult, value);
     }
 
-    public string? CurrentFilePath
+    public string FileName
     {
-        get => _currentFilePath;
+        get => _fileName;
         private set
         {
-            if (Set(ref _currentFilePath, value))
+            if (SetProperty(ref _fileName, value))
             {
                 OnPropertyChanged(nameof(WindowTitle));
-                OnPropertyChanged(nameof(DocumentTitle));
-                OnPropertyChanged(nameof(DocumentSubtitle));
-                OnPropertyChanged(nameof(FilePathDisplay));
+                OnPropertyChanged(nameof(DocumentChipTooltip));
             }
         }
     }
 
-    public string WindowTitle => string.IsNullOrEmpty(CurrentFilePath)
-        ? "DBC Studio — 未命名"
-        : $"DBC Studio — {Path.GetFileName(CurrentFilePath)}";
-
-    public string DocumentTitle => string.IsNullOrEmpty(CurrentFilePath)
-        ? "未命名 DBC"
-        : Path.GetFileNameWithoutExtension(CurrentFilePath);
-
-    public string FilePathDisplay => string.IsNullOrEmpty(CurrentFilePath)
-        ? "尚未关联磁盘文件"
-        : CurrentFilePath;
-
-    public string DocumentSubtitle => Document?.FileSummary ?? "无活动文档";
-
-    public string StatusText
+    public string FilePath
     {
-        get => _statusText;
-        private set => Set(ref _statusText, value);
+        get => _filePath;
+        private set
+        {
+            if (SetProperty(ref _filePath, value))
+            {
+                OnPropertyChanged(nameof(WindowTitle));
+                OnPropertyChanged(nameof(DocumentChipTooltip));
+            }
+        }
     }
 
-    public string SearchText
+    public bool HasDiskPath
     {
-        get => _searchText;
-        set
+        get => _hasDiskPath;
+        private set => SetProperty(ref _hasDiskPath, value);
+    }
+
+    public bool IsDirty
+    {
+        get => _isDirty;
+        private set
         {
-            if (!Set(ref _searchText, value))
+            if (!SetProperty(ref _isDirty, value))
                 return;
-
-            foreach (var item in Navigation)
-                item.ApplyFilter(value);
+            OnPropertyChanged(nameof(MenuStatusText));
+            OnPropertyChanged(nameof(DocumentStateText));
+            OnPropertyChanged(nameof(StatusText));
+            OnPropertyChanged(nameof(IsStatusDirty));
         }
     }
 
-    public IEntityPage? CurrentContext => _currentContext;
+    public string WindowTitle => $"DbcStudio - [{(_hasDiskPath ? _filePath : _filePath)}]";
+    public string DocumentVersion => Document.Version;
+    public string DocumentChipTooltip => string.IsNullOrEmpty(_filePath) ? _fileName : _filePath;
+    public string DocumentStateText => IsDirty ? "● 已修改" : "已同步";
+    public bool IsDirtyDot => IsDirty;
+    public string MenuStatusText => IsDirty ? "Modified" : "Ready";
+    public string MenuVersionText => $"DBC {Document.Version}";
+    public string LeftHeaderBadge => $"{VisibleMessageCount} Messages · {TotalSignalCount} Signals";
+    public string FooterLeft => $"DBC {Document.Version} · {Document.SignalGroups.Count} groups";
+    public string FooterRight => $"{VisibleMessageCount} BO_ / {TotalSignalCount} SG_";
+    public string NetworkBitrateText => $"{(Document.BitTiming?.Baudrate is > 0 ? Document.BitTiming.Baudrate : 500000) / 1000} kBit/s";
 
-    public object? CurrentItem => _currentContext switch
+    public string StatusText => IsDirty
+        ? "Ready — modified, press Ctrl+S to save"
+        : "Ready — double-click a message or signal to edit";
+
+    public bool IsStatusDirty => IsDirty;
+
+    public string StatusStats =>
+        $"{VisibleMessageCount} messages · {TotalSignalCount} signals · {Document.Nodes.Count} nodes · {_issueSummary.Errors}E/{_issueSummary.Warnings}W";
+
+    public int VisibleMessageCount => DbcModelHelper.VisibleMessages(Document).Count();
+    public int TotalSignalCount => DbcModelHelper.TotalSignalCount(Document);
+
+    public IReadOnlyList<IssueItem> Issues => _issues;
+    public IssueSummary IssueSummary => _issueSummary;
+    public int ErrorCount => _issueSummary.Errors;
+    public int WarningCount => _issueSummary.Warnings;
+    public string IssueCountSummary => $"{_issueSummary.Errors} Error(s) · {_issueSummary.Warnings} Warning(s)";
+
+    public string FindQuery
     {
-        MessageSignalContextViewModel messageContext =>
-            messageContext.SelectedItem is { } selected ? selected : messageContext.Message,
-        _ => _currentContext?.SelectedItem
-    };
-
-    public string CurrentItemTitle => CurrentItem switch
-    {
-        MessageViewModel message => $"报文 · {message.Name}",
-        SignalViewModel signal => $"信号 · {signal.Name}",
-        NodeViewModel node => $"节点 · {node.Name}",
-        ValueTableViewModel table => $"值表 · {table.Name}",
-        EnvironmentVariableViewModel environment => $"环境变量 · {environment.Name}",
-        AttributeDefinitionViewModel definition => $"属性定义 · {definition.Name}",
-        SignalGroupViewModel group => $"信号组 · {group.Name}",
-        AttributeViewModel attribute => $"网络属性 · {attribute.Name}",
-        DocumentViewModel => "数据库设置",
-        _ => "属性"
-    };
-
-    public string CurrentItemSubtitle => CurrentItem switch
-    {
-        MessageViewModel message => $"{message.IdHex} · DLC {message.Dlc} · 发送节点 {message.Sender}",
-        SignalViewModel signal => $"{signal.MessageName} {signal.MessageIdHex} · {signal.LayoutSummary}",
-        NodeViewModel node => node.Comment,
-        ValueTableViewModel table => $"{table.Values.Count} 个枚举条目",
-        EnvironmentVariableViewModel environment => $"{environment.Minimum} … {environment.Maximum} {environment.Unit}",
-        AttributeDefinitionViewModel definition => $"{definition.ObjectType} · {definition.ValueType}",
-        SignalGroupViewModel group => $"报文 {group.MessageId} · 重复 {group.Repetitions}",
-        AttributeViewModel attribute => attribute.Value,
-        DocumentViewModel document => $"版本 {document.Version} · {document.FileSummary}",
-        _ => string.Empty
-    };
-
-    public string ContextTitle => _currentContext?.Title ?? string.Empty;
-
-    public string ContextDescription => _currentContext?.Description ?? string.Empty;
-
-    public ICommand? ContextAddCommand => _currentContext?.AddCommand;
-
-    public ICommand? ContextRemoveCommand => _currentContext?.RemoveCommand;
-
-    public bool ShowContextCommands =>
-        _currentContext?.AddCommand != null || _currentContext?.RemoveCommand != null;
-
-    public bool ShowContextFilter =>
-        _currentContext is MessagePageViewModel or AllSignalsContextViewModel;
-
-    public string ContextFilter
-    {
-        get => _currentContext switch
-        {
-            MessagePageViewModel => MessageFilter,
-            AllSignalsContextViewModel => SignalFilter,
-            _ => string.Empty
-        };
+        get => _findQuery;
         set
         {
-            if (_currentContext is MessagePageViewModel)
-                MessageFilter = value;
-            else if (_currentContext is AllSignalsContextViewModel)
-                SignalFilter = value;
+            value ??= string.Empty;
+            if (!SetProperty(ref _findQuery, value))
+                return;
+            OnPropertyChanged(nameof(HasFindQuery));
+            OnFindQueryChanged();
         }
     }
 
-    public string ContextCountText
+    public bool HasFindQuery => !string.IsNullOrEmpty(_findQuery);
+
+    public AppCategory Category
+    {
+        get => _category;
+        set
+        {
+            if (value == AppCategory.MessageSignals && SelectedMessage is null)
+                value = AppCategory.Messages;
+            if (!SetProperty(ref _category, value))
+                return;
+            RaiseCenterDerived();
+            RebuildTree();
+            RebuildCenterRows();
+            NotifyDialogs(MutationKind.Selection);
+        }
+    }
+
+    public MessageTab MsgTab
+    {
+        get => _msgTab;
+        set
+        {
+            if (!SetProperty(ref _msgTab, value))
+                return;
+            OnPropertyChanged(nameof(MsgTabIndex));
+            NotifyDialogs(MutationKind.Selection);
+        }
+    }
+
+    public int MsgTabIndex
+    {
+        get => _msgTab switch
+        {
+            MessageTab.Definition => 0,
+            MessageTab.Signals => 1,
+            MessageTab.Receivers => 2,
+            MessageTab.Layout => 3,
+            MessageTab.Attributes => 4,
+            MessageTab.Comment => 5,
+            MessageTab.Test => 6,
+            _ => 0
+        };
+        set => MsgTab = value switch
+        {
+            1 => MessageTab.Signals,
+            2 => MessageTab.Receivers,
+            3 => MessageTab.Layout,
+            4 => MessageTab.Attributes,
+            5 => MessageTab.Comment,
+            6 => MessageTab.Test,
+            _ => MessageTab.Definition
+        };
+    }
+
+    public SignalTab SigTab
+    {
+        get => _sigTab;
+        set
+        {
+            if (!SetProperty(ref _sigTab, value))
+                return;
+            OnPropertyChanged(nameof(SigTabIndex));
+            NotifyDialogs(MutationKind.Selection);
+        }
+    }
+
+    public int SigTabIndex
+    {
+        get => _sigTab switch
+        {
+            SignalTab.Signal => 0,
+            SignalTab.Message => 1,
+            SignalTab.Receivers => 2,
+            SignalTab.ValueDescriptions => 3,
+            SignalTab.Attributes => 4,
+            SignalTab.Comment => 5,
+            _ => 0
+        };
+        set => SigTab = value switch
+        {
+            1 => SignalTab.Message,
+            2 => SignalTab.Receivers,
+            3 => SignalTab.ValueDescriptions,
+            4 => SignalTab.Attributes,
+            5 => SignalTab.Comment,
+            _ => SignalTab.Signal
+        };
+    }
+
+    public DetailsTab DetailsTab
+    {
+        get => _detailsTab;
+        set => SetProperty(ref _detailsTab, value);
+    }
+
+    public uint? SelectedMessageId
+    {
+        get => _selectedMessageId;
+        private set
+        {
+            if (!SetProperty(ref _selectedMessageId, value))
+                return;
+            OnPropertyChanged(nameof(SelectedMessage));
+            OnPropertyChanged(nameof(SelectedSignal));
+            OnPropertyChanged(nameof(CanDuplicateMessage));
+            RaiseCenterDerived();
+        }
+    }
+
+    public string? SelectedSignalName
+    {
+        get => _selectedSignalName;
+        private set
+        {
+            if (!SetProperty(ref _selectedSignalName, value))
+                return;
+            OnPropertyChanged(nameof(SelectedSignal));
+            RaiseCenterDerived();
+        }
+    }
+
+    public DbcMessage? SelectedMessage =>
+        _selectedMessageId is uint id ? Document.FindMessage(id) : null;
+
+    public DbcSignal? SelectedSignal =>
+        SelectedMessage?.FindSignal(_selectedSignalName ?? string.Empty);
+
+    public bool CanDuplicateMessage => SelectedMessage is not null;
+
+    public bool RootExpanded { get => _rootExpanded; private set => SetProperty(ref _rootExpanded, value); }
+    public bool NodesExpanded { get => _nodesExpanded; private set => SetProperty(ref _nodesExpanded, value); }
+    public bool MessagesExpanded { get => _messagesExpanded; private set => SetProperty(ref _messagesExpanded, value); }
+    public bool EnvExpanded { get => _envExpanded; private set => SetProperty(ref _envExpanded, value); }
+    public bool GroupsExpanded { get => _groupsExpanded; private set => SetProperty(ref _groupsExpanded, value); }
+    public bool ValueTablesExpanded { get => _valueTablesExpanded; private set => SetProperty(ref _valueTablesExpanded, value); }
+    public bool AttrDefsExpanded { get => _attrDefsExpanded; private set => SetProperty(ref _attrDefsExpanded, value); }
+
+    public uint? TreeExpandedMessageId
+    {
+        get => _treeExpandedMessageId;
+        private set => SetProperty(ref _treeExpandedMessageId, value);
+    }
+
+    public bool ShowDefaults
+    {
+        get => _showDefaults;
+        set
+        {
+            if (!SetProperty(ref _showDefaults, value))
+                return;
+            OnOptionsChanged();
+        }
+    }
+
+    public bool ShowBitNumbers
+    {
+        get => _showBitNumbers;
+        set
+        {
+            if (!SetProperty(ref _showBitNumbers, value))
+                return;
+            OnOptionsChanged();
+        }
+    }
+
+    public bool ConfirmDelete
+    {
+        get => _confirmDelete;
+        set
+        {
+            if (!SetProperty(ref _confirmDelete, value))
+                return;
+            OnOptionsChanged();
+        }
+    }
+
+    public bool LayoutInvertBits
+    {
+        get => _layoutInvertBits;
+        set
+        {
+            if (!SetProperty(ref _layoutInvertBits, value))
+                return;
+            OnOptionsChanged();
+        }
+    }
+
+    public string LayoutMuxSignal
+    {
+        get => _layoutMuxSignal;
+        set
+        {
+            value ??= string.Empty;
+            if (!SetProperty(ref _layoutMuxSignal, value))
+                return;
+            _layoutMuxValue = null;
+            OnPropertyChanged(nameof(LayoutMuxValue));
+            OnLayoutUiChanged();
+        }
+    }
+
+    public int? LayoutMuxValue
+    {
+        get => _layoutMuxValue;
+        set
+        {
+            if (!SetProperty(ref _layoutMuxValue, value))
+                return;
+            OnLayoutUiChanged();
+        }
+    }
+
+    public Dictionary<uint, List<string>> LayoutZOrder { get; } = new();
+
+    public ObservableCollection<TreeRowViewModel> TreeRows { get; } = new();
+    public ObservableCollection<MessageRowViewModel> MessageRows { get; } = new();
+    public ObservableCollection<SignalRowViewModel> SignalRows { get; } = new();
+    public ObservableCollection<NodeRowViewModel> NodeRows { get; } = new();
+    public ObservableCollection<EnvRowViewModel> EnvRows { get; } = new();
+    public ObservableCollection<GroupRowViewModel> GroupRows { get; } = new();
+    public ObservableCollection<ValueTableCardViewModel> ValueTableCards { get; } = new();
+    public ObservableCollection<AttrDefRowViewModel> AttrDefRows { get; } = new();
+    public ObservableCollection<LogEntryViewModel> Log { get; } = new();
+    public ObservableCollection<DialogViewModelBase> Dialogs { get; } = new();
+    public ObservableCollection<MenuItemViewModel> FileMenuItems { get; } = new();
+    public ObservableCollection<MenuItemViewModel> EditMenuItems { get; } = new();
+    public ObservableCollection<MenuItemViewModel> ContextMenuItems { get; } = new();
+
+    public string CenterTitle
     {
         get
         {
-            var context = _currentContext;
-            if (context == null)
+            if (Category == AppCategory.MessageSignals)
+            {
+                var msg = SelectedMessage;
+                return msg is null ? "Signals" : $"Signals of {msg.Name}";
+            }
+
+            return $"Overall View - {CategoryMetaTitle(Category)}";
+        }
+    }
+
+    public string CenterIconKey => Category switch
+    {
+        AppCategory.MessageSignals => "signal",
+        AppCategory.Messages => "message",
+        AppCategory.Signals => "signal",
+        AppCategory.Nodes => "node",
+        AppCategory.Env => "env",
+        AppCategory.Groups => "group",
+        AppCategory.ValueTables => "table",
+        AppCategory.AttrDefs => "attr",
+        _ => "message"
+    };
+
+    public string CenterBadge
+    {
+        get
+        {
+            if (Category != AppCategory.MessageSignals || SelectedMessage is null)
                 return string.Empty;
-
-            return context switch
-            {
-                MessagePageViewModel =>
-                    $"{GetViewCount(Document?.Messages)} / {Document?.MessageCount ?? 0} 条报文",
-                MessageSignalContextViewModel messageContext =>
-                    $"{messageContext.Items.Count} 个信号",
-                AllSignalsContextViewModel =>
-                    $"{GetViewCount(Document?.AllSignals)} / {Document?.AllSignalCount ?? 0} 个信号",
-                DocumentContextViewModel =>
-                    $"{Document?.NodeCount ?? 0} 节点 · {Document?.MessageCount ?? 0} 报文 · {Document?.SignalCount ?? 0} 信号",
-                _ => $"{context.Items.Cast<object>().Count()} 项"
-            };
+            var msg = SelectedMessage;
+            return $"{DbcInputValidator.FormatId(msg.Id)} · DLC {msg.Dlc}";
         }
     }
 
-    public int OutputTabIndex
-    {
-        get => _outputTabIndex;
-        set => Set(ref _outputTabIndex, value);
-    }
+    public bool HasCenterBadge => !string.IsNullOrEmpty(CenterBadge);
 
-    public string MessageFilter
-    {
-        get => _messageFilter;
-        set
-        {
-            if (!Set(ref _messageFilter, value))
-                return;
+    public string CenterPanelHint => Category == AppCategory.MessageSignals
+        ? "Double-click a signal to edit"
+        : "Double-click to edit";
 
-            RefreshMessageView();
-            OnPropertyChanged(nameof(MessageFilterSummary));
-            OnPropertyChanged(nameof(ContextFilter));
-            OnPropertyChanged(nameof(ContextCountText));
-        }
-    }
+    public bool ShowFrameFormatColumn => DbcAttributeHelper.FindDefinition(Document, "VFrameFormat") is not null;
+    public bool ShowBrsColumn => DbcAttributeHelper.FindDefinition(Document, "CANFD_BRS") is not null;
 
-    public string SignalFilter
-    {
-        get => _signalFilter;
-        set
-        {
-            if (!Set(ref _signalFilter, value))
-                return;
+    public bool CenterIsEmpty { get; private set; }
+    public string CenterEmptyText { get; private set; } = string.Empty;
 
-            RefreshSignalView();
-            OnPropertyChanged(nameof(SignalFilterSummary));
-            OnPropertyChanged(nameof(ContextFilter));
-            OnPropertyChanged(nameof(ContextCountText));
-        }
-    }
-
-    public string MessageFilterSummary =>
-        $"{GetViewCount(Document?.Messages)} / {Document?.MessageCount ?? 0} 条报文";
-
-    public string SignalFilterSummary =>
-        $"{GetViewCount(Document?.AllSignals)} / {Document?.AllSignalCount ?? 0} 个信号";
-
-    public IReadOnlyList<DbcDiagnostic> Diagnostics => _diagnostics;
-
-    public int NodeCount => Document?.NodeCount ?? 0;
-
-    public int MessageCount => Document?.MessageCount ?? 0;
-
-    public int SignalCount => Document?.SignalCount ?? 0;
-
-    public int ValueTableCount => Document?.ValueTableCount ?? 0;
-
-    public int EnvironmentCount => Document?.EnvironmentCount ?? 0;
-
-    public int AttributeDefinitionCount => Document?.AttributeDefinitionCount ?? 0;
-
-    public int SignalGroupCount => Document?.SignalGroupCount ?? 0;
-
-    public string DiagnosticsSummary
+    public MessageRowViewModel? SelectedMessageRow
     {
         get
         {
-            if (_diagnostics.Count == 0)
-                return "解析正常";
-
-            var errors = _diagnostics.Count(item => item.Level == DbcDiagnosticLevel.Error);
-            var warnings = _diagnostics.Count(item => item.Level == DbcDiagnosticLevel.Warning);
-            return $"{errors} 错误 · {warnings} 警告";
+            if (SelectedMessage is null)
+                return null;
+            return MessageRows.FirstOrDefault(r => ReferenceEquals(r.Message, SelectedMessage))
+                   ?? MessageRows.FirstOrDefault(r => r.Message.Id == SelectedMessage.Id);
+        }
+        set
+        {
+            if (_syncingSelection || value is null)
+                return;
+            if (SelectedMessage is { } msg && ReferenceEquals(msg, value.Message))
+                return;
+            SelectMessage(value.Message.Id, keepSignal: false);
         }
     }
 
-    public Brush DiagnosticsBrush
+    public SignalRowViewModel? SelectedSignalRow
     {
         get
         {
-            if (_diagnostics.Any(item => item.Level == DbcDiagnosticLevel.Error))
-                return ErrorStateBrush;
-            if (_diagnostics.Any(item => item.Level == DbcDiagnosticLevel.Warning))
-                return WarningStateBrush;
-            return HealthyBrush;
+            if (SelectedMessage is null)
+                return null;
+            return SignalRows.FirstOrDefault(r =>
+                ReferenceEquals(r.Message, SelectedMessage)
+                && r.Signal.Name == (_selectedSignalName ?? string.Empty));
         }
-    }
-
-    public ICommand OpenCommand { get; }
-
-    public ICommand SaveCommand { get; }
-
-    public ICommand SaveAsCommand { get; }
-
-    public ICommand NewCommand { get; }
-
-    public ICommand RefreshCommand { get; }
-
-    public ICommand ShowDiagnosticsCommand { get; }
-
-    public ICommand ClearSearchCommand { get; }
-
-    public ICommand ClearMessageFilterCommand { get; }
-
-    public ICommand ClearSignalFilterCommand { get; }
-
-    public ICommand OpenSignalCommand { get; }
-
-    public ICommand AboutCommand { get; }
-
-    public ICommand ExitCommand { get; }
-
-    public void Select(TreeItemViewModel item)
-    {
-        SelectedPayload = item.Payload;
-        if (Document == null)
-            return;
-
-        switch (item.Payload)
+        set
         {
-            case DocumentViewModel:
-                _documentContext ??= new DocumentContextViewModel(Document);
-                SetContext(_documentContext);
-                break;
-            case MessagePageViewModel:
-                SetContext(Document.MessagePage);
-                break;
-            case MessageViewModel message:
-                SetContext(CreateMessageContext(message));
-                break;
-            case SignalViewModel signal:
-                var signalsContext = _allSignalsContext ??= new AllSignalsContextViewModel(Document.AllSignals);
-                SetContext(signalsContext);
-                signalsContext.SelectedItem = signal;
-                break;
-            case AllSignalsContextViewModel signals:
-                SetContext(signals);
-                break;
-            case NodePageViewModel:
-                SetContext(Document.NodePage);
-                break;
-            case NodeViewModel node:
-                SetContext(Document.NodePage);
-                Document.NodePage.SelectedItem = node;
-                break;
-            case ValueTablePageViewModel:
-                SetContext(Document.ValueTablePage);
-                break;
-            case ValueTableViewModel table:
-                SetContext(Document.ValueTablePage);
-                Document.ValueTablePage.SelectedItem = table;
-                break;
-            case EnvironmentPageViewModel:
-                SetContext(Document.EnvironmentPage);
-                break;
-            case EnvironmentVariableViewModel environment:
-                SetContext(Document.EnvironmentPage);
-                Document.EnvironmentPage.SelectedItem = environment;
-                break;
-            case AttributeDefinitionPageViewModel:
-                SetContext(Document.AttributeDefinitionPage);
-                break;
-            case AttributeListViewModel attributes:
-                SetContext(attributes);
-                break;
-            case AttributeDefinitionViewModel definition:
-                SetContext(Document.AttributeDefinitionPage);
-                Document.AttributeDefinitionPage.SelectedItem = definition;
-                break;
-            case SignalGroupPageViewModel:
-                SetContext(Document.SignalGroupPage);
-                break;
-            case SignalGroupViewModel group:
-                SetContext(Document.SignalGroupPage);
-                Document.SignalGroupPage.SelectedItem = group;
-                break;
-            default:
-                SetContext(Document.MessagePage);
-                break;
-        }
-    }
-
-    private void OpenSignal(SignalViewModel? signal)
-    {
-        if (signal == null || Document == null)
-            return;
-
-        var owner = Document.Messages.FirstOrDefault(message => message.Signals.Contains(signal));
-        if (owner == null)
-            return;
-
-        var context = CreateMessageContext(owner);
-        SetContext(context);
-        context.SelectedItem = signal;
-    }
-
-    private static MessageSignalContextViewModel CreateMessageContext(MessageViewModel message)
-    {
-        MessageSignalContextViewModel? context = null;
-        context = new MessageSignalContextViewModel(
-            message,
-            () =>
-            {
-                message.AddSignalCommand.Execute(null);
-                if (context != null)
-                    context.SelectedItem = message.SelectedSignal;
-            },
-            selected =>
-            {
-                message.SelectedSignal = selected;
-                message.RemoveSignalCommand.Execute(null);
-            });
-        return context;
-    }
-
-    private void SetContext(IEntityPage? context)
-    {
-        if (ReferenceEquals(_currentContext, context))
-        {
-            OnPropertyChanged(nameof(CurrentItem));
-            OnPropertyChanged(nameof(ContextCountText));
-            return;
-        }
-
-        if (_currentContext != null)
-            _currentContext.PropertyChanged -= OnContextPropertyChanged;
-
-        _currentContext = context;
-
-        if (context != null)
-        {
-            context.PropertyChanged += OnContextPropertyChanged;
-            if (context.SelectedItem == null && context is not MessageSignalContextViewModel)
-            {
-                var first = context.Items.Cast<object?>().FirstOrDefault();
-                if (first != null)
-                    context.SelectedItem = first;
-            }
-        }
-
-        OnPropertyChanged(nameof(CurrentContext));
-        OnPropertyChanged(nameof(CurrentItem));
-        OnPropertyChanged(nameof(CurrentItemTitle));
-        OnPropertyChanged(nameof(CurrentItemSubtitle));
-        OnPropertyChanged(nameof(ContextTitle));
-        OnPropertyChanged(nameof(ContextDescription));
-        OnPropertyChanged(nameof(ContextAddCommand));
-        OnPropertyChanged(nameof(ContextRemoveCommand));
-        OnPropertyChanged(nameof(ShowContextCommands));
-        OnPropertyChanged(nameof(ShowContextFilter));
-        OnPropertyChanged(nameof(ContextFilter));
-        OnPropertyChanged(nameof(ContextCountText));
-    }
-
-    private void OnContextPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        switch (e.PropertyName)
-        {
-            case nameof(IEntityPage.SelectedItem):
-                OnPropertyChanged(nameof(CurrentItem));
-                OnPropertyChanged(nameof(CurrentItemTitle));
-                OnPropertyChanged(nameof(CurrentItemSubtitle));
-                break;
-            case "Count":
-                OnPropertyChanged(nameof(ContextCountText));
-                break;
-        }
-    }
-
-    private void NewDocument()
-    {
-        var document = new DbcDocument { Version = "1.0" };
-        _diagnostics = Array.Empty<DbcDiagnostic>();
-        SetDocument(document, null);
-        AddOutput("新建数据库");
-    }
-
-    private void Open()
-    {
-        var dialog = new OpenFileDialog
-        {
-            Title = "打开 DBC 文件",
-            Filter = "DBC 文件 (*.dbc)|*.dbc|所有文件 (*.*)|*.*"
-        };
-
-        if (dialog.ShowDialog() == true)
-            OpenPath(dialog.FileName);
-    }
-
-    public void OpenPath(string path)
-    {
-        try
-        {
-            var result = DbcFile.Load(path);
-            _diagnostics = result.Diagnostics;
-            SearchText = string.Empty;
-            SetDocument(result.Document, path);
-
-            AddOutput($"已打开: {path}");
-            AddOutput($"解析完成: {result.Document.Messages.Count} 报文 · {result.Document.SignalCount} 信号 · {result.Diagnostics.Count} 条诊断");
-            if (result.Diagnostics.Count > 0)
-                OutputTabIndex = 1;
-
-            if (result.HasErrors)
-            {
-                MessageBox.Show(
-                    BuildDiagnosticsText(),
-                    "导入完成，但存在解析错误",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-            }
-            else if (result.HasWarnings)
-            {
-                MessageBox.Show(
-                    BuildDiagnosticsText(),
-                    "导入完成，但存在解析警告",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
-            }
-        }
-        catch (Exception exception)
-        {
-            AddOutput($"打开失败: {exception.Message}");
-            MessageBox.Show(exception.Message, "打开失败", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-    }
-
-    private void Save()
-    {
-        if (string.IsNullOrEmpty(CurrentFilePath))
-        {
-            SaveAs();
-            return;
-        }
-
-        SaveTo(CurrentFilePath);
-    }
-
-    private void SaveAs()
-    {
-        var dialog = new SaveFileDialog
-        {
-            Title = "另存为 DBC 文件",
-            Filter = "DBC 文件 (*.dbc)|*.dbc|所有文件 (*.*)|*.*",
-            DefaultExt = ".dbc",
-            FileName = string.IsNullOrEmpty(CurrentFilePath)
-                ? "database.dbc"
-                : Path.GetFileName(CurrentFilePath)
-        };
-
-        if (dialog.ShowDialog() != true)
-            return;
-
-        SaveTo(dialog.FileName);
-    }
-
-    private void SaveTo(string path)
-    {
-        if (Document == null)
-            return;
-
-        var issues = new DbcValidator().Validate(Document.Model);
-        var errors = issues.Where(issue => issue.Level == DbcIssueLevel.Error).ToList();
-        if (errors.Count > 0)
-        {
-            var text = string.Join(Environment.NewLine, errors.Select(issue => issue.ToString()));
-            var answer = MessageBox.Show(
-                $"校验发现 {errors.Count} 个错误：{Environment.NewLine}{Environment.NewLine}{text}" +
-                $"{Environment.NewLine}{Environment.NewLine}仍要保存吗？",
-                "校验失败",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-
-            if (answer != MessageBoxResult.Yes)
+            if (_syncingSelection || value is null)
                 return;
+            if (ReferenceEquals(SelectedSignal, value.Signal) && ReferenceEquals(SelectedMessage, value.Message))
+                return;
+            SelectSignal(value.Message, value.Signal);
         }
+    }
 
-        try
+    public bool IsFileMenuOpen
+    {
+        get => _isFileMenuOpen;
+        set
         {
-            DbcFile.Save(Document.Model, path);
-            CurrentFilePath = path;
-            StatusText = $"已保存: {path}";
-            AddOutput($"已保存: {path}");
+            if (!SetProperty(ref _isFileMenuOpen, value))
+                return;
+            if (value)
+            {
+                BuildFileMenuItems();
+                IsEditMenuOpen = false;
+                IsContextMenuOpen = false;
+            }
         }
-        catch (Exception exception)
+    }
+
+    public bool IsEditMenuOpen
+    {
+        get => _isEditMenuOpen;
+        set
         {
-            AddOutput($"保存失败: {exception.Message}");
-            MessageBox.Show(exception.Message, "保存失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            if (!SetProperty(ref _isEditMenuOpen, value))
+                return;
+            if (value)
+            {
+                BuildEditMenuItems();
+                IsFileMenuOpen = false;
+                IsContextMenuOpen = false;
+            }
         }
     }
 
-    private void SetDocument(DbcDocument document, string? path)
+    public bool IsContextMenuOpen
     {
-        if (Document != null)
-            Document.StructureChanged -= OnStructureChanged;
-
-        Document = new DocumentViewModel(document);
-        Document.StructureChanged += OnStructureChanged;
-        CurrentFilePath = path;
-        _documentContext = null;
-        _allSignalsContext = null;
-
-        OnPropertyChanged(nameof(DiagnosticsSummary));
-        OnPropertyChanged(nameof(DiagnosticsBrush));
-        OnPropertyChanged(nameof(Diagnostics));
-        RefreshNavigation();
-        ConfigureViews();
-
-        Document.MessagePage.SelectedItem = Document.Messages.FirstOrDefault();
-        SetContext(Document.MessagePage);
-        SelectedPayload = Document;
-        UpdateStatus();
+        get => _isContextMenuOpen;
+        set => SetProperty(ref _isContextMenuOpen, value);
     }
 
-    private void OnStructureChanged(object? sender, EventArgs e)
+    public bool IsFileDragActive
     {
-        RefreshNavigation();
-        ConfigureViews();
-        OnPropertyChanged(nameof(ContextCountText));
+        get => _isFileDragActive;
+        private set => SetProperty(ref _isFileDragActive, value);
     }
 
-    private void RefreshNavigation()
+    public bool IsToastVisible
     {
-        if (Document == null)
+        get => _isToastVisible;
+        private set => SetProperty(ref _isToastVisible, value);
+    }
+
+    public string ToastMessage
+    {
+        get => _toastMessage;
+        private set => SetProperty(ref _toastMessage, value);
+    }
+
+    public ToastKind ToastKind
+    {
+        get => _toastKind;
+        private set
+        {
+            if (!SetProperty(ref _toastKind, value))
+                return;
+            OnPropertyChanged(nameof(ToastIconKey));
+            OnPropertyChanged(nameof(ToastKindName));
+            OnPropertyChanged(nameof(ToastBrush));
+        }
+    }
+
+    public System.Windows.Media.Brush ToastBrush => ToastKind switch
+    {
+        ToastKind.Success => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x34, 0xD3, 0x99)),
+        ToastKind.Error => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF8, 0x71, 0x71)),
+        _ => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x60, 0xA5, 0xFA))
+    };
+
+    public bool ShowMessagesPage => Category == AppCategory.Messages;
+    public bool ShowSignalsPage => Category is AppCategory.Signals or AppCategory.MessageSignals;
+    public bool ShowNodesPage => Category == AppCategory.Nodes;
+    public bool ShowEnvPage => Category == AppCategory.Env;
+    public bool ShowGroupsPage => Category == AppCategory.Groups;
+    public bool ShowValueTablesPage => Category == AppCategory.ValueTables;
+    public bool ShowAttrDefsPage => Category == AppCategory.AttrDefs;
+
+    public string ToastIconKey => ToastKind switch
+    {
+        ToastKind.Success => "check",
+        ToastKind.Error => "error",
+        _ => "info"
+    };
+
+    public string ToastKindName => ToastKind switch
+    {
+        ToastKind.Success => "success",
+        ToastKind.Error => "error",
+        _ => "info"
+    };
+
+    public string DocumentSummaryLine =>
+        $"{VisibleMessageCount} messages, {TotalSignalCount} signals, {Document.Nodes.Count} network nodes, " +
+        $"{Document.ValueTables.Count} value tables, {Document.EnvironmentVariables.Count} environment variables.";
+
+    private static string CategoryMetaTitle(AppCategory category) => category switch
+    {
+        AppCategory.Messages => "Messages",
+        AppCategory.MessageSignals => "Signals",
+        AppCategory.Signals => "Signals",
+        AppCategory.Nodes => "Network nodes",
+        AppCategory.Env => "Environment variables",
+        AppCategory.Groups => "Signal groups",
+        AppCategory.ValueTables => "Value tables",
+        AppCategory.AttrDefs => "Attribute definitions",
+        _ => "Messages"
+    };
+
+    public void CloseMenus()
+    {
+        if (_isFileMenuOpen)
+            SetProperty(ref _isFileMenuOpen, false, nameof(IsFileMenuOpen));
+        if (_isEditMenuOpen)
+            SetProperty(ref _isEditMenuOpen, false, nameof(IsEditMenuOpen));
+        if (_isContextMenuOpen)
+            SetProperty(ref _isContextMenuOpen, false, nameof(IsContextMenuOpen));
+    }
+
+    public void RunMenuAction(Action action)
+    {
+        CloseMenus();
+        action();
+    }
+
+    public void RequestFocusFind()
+    {
+        CloseMenus();
+        FocusFindRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void ShowToast(string message, ToastKind kind = ToastKind.Info)
+    {
+        ToastMessage = message;
+        ToastKind = kind;
+        IsToastVisible = true;
+        _toastTimer.Stop();
+        _toastTimer.Start();
+        ToastRequested?.Invoke();
+    }
+
+    public void BeginFileDrag() => IsFileDragActive = true;
+    public void EndFileDrag() => IsFileDragActive = false;
+
+    public void NotifyDocumentMutated(MutationKind kind = MutationKind.Field, bool rebuildCenter = true, bool markDirty = true, bool notifyDialogs = true)
+    {
+        if (markDirty && !IsDirty)
+            IsDirty = true;
+        RefreshIssues();
+        RebuildTree();
+        if (rebuildCenter)
+            RebuildCenterRows();
+        else
+            RaiseSelectedRowProperties();
+        RaiseDocumentDerived();
+        if (notifyDialogs)
+            NotifyDialogs(kind);
+        RaiseUndoStates();
+    }
+
+    public void RefreshAfterOptionChange()
+    {
+        RefreshIssues();
+        RebuildTree();
+        RebuildCenterRows();
+        RaiseDocumentDerived();
+        NotifyDialogs(MutationKind.Options);
+    }
+
+    private void OnOptionsChanged()
+    {
+        RefreshAfterOptionChange();
+    }
+
+    private void OnLayoutUiChanged()
+    {
+        NotifyDialogs(MutationKind.Options);
+    }
+
+    private void OnFindQueryChanged()
+    {
+        RebuildCenterRows();
+        RaiseCenterDerived();
+        RaiseSelectedRowProperties();
+        NotifyDialogs(MutationKind.Find);
+    }
+
+    private void RefreshIssues()
+    {
+        _issues = ConsistencyChecker.Run(Document);
+        _issueSummary = ConsistencyChecker.Summarize(_issues);
+        OnPropertyChanged(nameof(Issues));
+        OnPropertyChanged(nameof(IssueSummary));
+        OnPropertyChanged(nameof(ErrorCount));
+        OnPropertyChanged(nameof(WarningCount));
+        OnPropertyChanged(nameof(IssueCountSummary));
+        OnPropertyChanged(nameof(StatusStats));
+    }
+
+    private void RaiseDocumentDerived()
+    {
+        OnPropertyChanged(nameof(VisibleMessageCount));
+        OnPropertyChanged(nameof(TotalSignalCount));
+        OnPropertyChanged(nameof(LeftHeaderBadge));
+        OnPropertyChanged(nameof(FooterLeft));
+        OnPropertyChanged(nameof(FooterRight));
+        OnPropertyChanged(nameof(NetworkBitrateText));
+        OnPropertyChanged(nameof(MenuStatusText));
+        OnPropertyChanged(nameof(MenuVersionText));
+        OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(StatusStats));
+        OnPropertyChanged(nameof(IsStatusDirty));
+        OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(DocumentVersion));
+        OnPropertyChanged(nameof(CanDuplicateMessage));
+        OnPropertyChanged(nameof(ShowFrameFormatColumn));
+        OnPropertyChanged(nameof(ShowBrsColumn));
+        RaiseCenterDerived();
+        RaiseSelectedRowProperties();
+    }
+
+    private void RaiseCenterDerived()
+    {
+        OnPropertyChanged(nameof(CenterTitle));
+        OnPropertyChanged(nameof(CenterIconKey));
+        OnPropertyChanged(nameof(CenterBadge));
+        OnPropertyChanged(nameof(HasCenterBadge));
+        OnPropertyChanged(nameof(CenterPanelHint));
+        OnPropertyChanged(nameof(CenterIsEmpty));
+        OnPropertyChanged(nameof(CenterEmptyText));
+        OnPropertyChanged(nameof(ShowMessagesPage));
+        OnPropertyChanged(nameof(ShowSignalsPage));
+        OnPropertyChanged(nameof(ShowNodesPage));
+        OnPropertyChanged(nameof(ShowEnvPage));
+        OnPropertyChanged(nameof(ShowGroupsPage));
+        OnPropertyChanged(nameof(ShowValueTablesPage));
+        OnPropertyChanged(nameof(ShowAttrDefsPage));
+    }
+
+    private void RaiseSelectedRowProperties()
+    {
+        OnPropertyChanged(nameof(SelectedMessageRow));
+        OnPropertyChanged(nameof(SelectedSignalRow));
+        OnPropertyChanged(nameof(SelectedMessage));
+        OnPropertyChanged(nameof(SelectedSignal));
+    }
+
+    public void NormalizeSelection()
+    {
+        var visible = DbcModelHelper.VisibleMessages(Document).ToList();
+        var msg = SelectedMessage;
+        if (msg is null && visible.Count > 0)
+        {
+            msg = visible[0];
+            _selectedMessageId = msg.Id;
+            OnPropertyChanged(nameof(SelectedMessageId));
+            OnPropertyChanged(nameof(SelectedMessage));
+        }
+
+        if (msg is null)
+        {
+            _selectedMessageId = null;
+            _selectedSignalName = null;
+            OnPropertyChanged(nameof(SelectedMessageId));
+            OnPropertyChanged(nameof(SelectedSignalName));
+            OnPropertyChanged(nameof(SelectedMessage));
+            OnPropertyChanged(nameof(SelectedSignal));
+            if (_category == AppCategory.MessageSignals)
+                _category = AppCategory.Messages;
+            if (_detailsTab == DetailsTab.Signal)
+                _detailsTab = DetailsTab.Message;
+            OnPropertyChanged(nameof(Category));
             return;
+        }
 
-        var previousPayload = SelectedPayload;
-        Navigation.Clear();
-        Navigation.Add(new TreeItemViewModel("Network · 网络", Document, true));
-
-        AddCategory(
-            "Network nodes · 网络节点",
-            Document.NodePage,
-            Document.Nodes.Select(node => new TreeItemViewModel(node.DisplayName, node)),
-            expanded: true);
-
-        var messageCategory = new TreeItemViewModel("Messages · 报文", Document.MessagePage, true);
-        foreach (var message in Document.Messages)
-            messageCategory.Children.Add(new TreeItemViewModel(message.DisplayName, message));
-
-        Navigation.Add(messageCategory);
-
-        var allSignalsContext = _allSignalsContext ??= new AllSignalsContextViewModel(Document.AllSignals);
-        var signalCategory = new TreeItemViewModel("Signals · 信号", allSignalsContext, isExpanded: false);
-        foreach (var signal in Document.AllSignals)
-            signalCategory.Children.Add(new TreeItemViewModel(signal.DisplayName, signal));
-
-        Navigation.Add(signalCategory);
-
-        AddCategory(
-            "Value Tables · 值表",
-            Document.ValueTablePage,
-            Document.ValueTables.Select(table => new TreeItemViewModel(table.DisplayName, table)));
-
-        AddCategory(
-            "Environment Variables · 环境变量",
-            Document.EnvironmentPage,
-            Document.EnvironmentVariables.Select(environment =>
-                new TreeItemViewModel(environment.DisplayName, environment)));
-
-        AddCategory(
-            "Attribute Definitions · 属性定义",
-            Document.AttributeDefinitionPage,
-            Document.AttributeDefinitions.Select(definition =>
-                new TreeItemViewModel(definition.DisplayName, definition)));
-
-        Navigation.Add(new TreeItemViewModel("Network Attributes · 网络属性", Document.NetworkAttributes));
-
-        AddCategory(
-            "Signal Groups · 信号组",
-            Document.SignalGroupPage,
-            Document.SignalGroups.Select(group => new TreeItemViewModel(group.DisplayName, group)));
-
-        var match = FindNode(Navigation, previousPayload);
-        if (match != null)
+        if (!msg.Signals.Any(s => s.Name == _selectedSignalName))
         {
-            match.IsSelected = true;
-            SelectedPayload = previousPayload;
+            _selectedSignalName = msg.Signals.FirstOrDefault()?.Name;
+            OnPropertyChanged(nameof(SelectedSignalName));
+            OnPropertyChanged(nameof(SelectedSignal));
+        }
+
+        if (_category == AppCategory.MessageSignals && SelectedMessage is null)
+        {
+            _category = AppCategory.Messages;
+            OnPropertyChanged(nameof(Category));
+        }
+    }
+
+    private void LoadInitialDocument()
+    {
+        DbcDocument doc;
+        string fileName;
+        string filePath;
+        var embedded = DatabaseFileLoader.TryLoadEmbeddedDesktop();
+        if (embedded is not null)
+        {
+            doc = embedded.Document;
+            EnsureStandardDefinitions(doc);
+            LastParseResult = embedded;
+            fileName = "SDB326300_P770_PropulsionCANFD_260812.dbc";
+            filePath = @"C:\Users\user\Desktop\SDB326300_P770_PropulsionCANFD_260812.dbc";
+            HasDiskPath = false;
         }
         else
         {
-            SelectedPayload = Document;
-            SetContext(Document.MessagePage);
+            doc = DemoDocumentFactory.CreateDemo();
+            fileName = "sample.dbc";
+            filePath = @"D:\文件\CAN\DBC.Parser\sample.dbc";
+            HasDiskPath = false;
         }
 
-        foreach (var item in Navigation)
-            item.ApplyFilter(SearchText);
-
-        RaiseStatistics();
-        UpdateStatus();
+        Document = doc;
+        FileName = fileName;
+        FilePath = filePath;
+        IsDirty = false;
+        OpenFirstSelectionState();
+        ClearUndo();
+        ResetLogs("Database loaded");
+        NormalizeSelection();
+        RefreshIssues();
+        RebuildTree();
+        RebuildCenterRows();
+        RaiseDocumentDerived();
+        RaiseUndoStates();
     }
 
-    private void AddCategory(string title, object page, IEnumerable<TreeItemViewModel> children, bool expanded = false)
+    private static void EnsureStandardDefinitions(DbcDocument doc) => DemoDocumentFactory.EnsureStandardDefinitions(doc);
+
+    private void OpenFirstSelectionState()
     {
-        var category = new TreeItemViewModel(title, page, expanded);
-        foreach (var child in children)
-            category.Children.Add(child);
-        Navigation.Add(category);
+        var first = DbcModelHelper.VisibleMessages(Document).FirstOrDefault();
+        _selectedMessageId = first?.Id;
+        _selectedSignalName = first?.Signals.FirstOrDefault()?.Name;
+        _treeExpandedMessageId = null;
+        _category = AppCategory.Messages;
+        _msgTab = MessageTab.Definition;
+        _detailsTab = first is not null && first.Signals.Count > 0 ? DetailsTab.Signal : DetailsTab.Message;
+        _findQuery = string.Empty;
+        OnPropertyChanged(nameof(FindQuery));
+        OnPropertyChanged(nameof(HasFindQuery));
+        OnPropertyChanged(nameof(SelectedMessageId));
+        OnPropertyChanged(nameof(SelectedSignalName));
+        OnPropertyChanged(nameof(SelectedMessage));
+        OnPropertyChanged(nameof(SelectedSignal));
+        OnPropertyChanged(nameof(Category));
+        OnPropertyChanged(nameof(MsgTab));
+        OnPropertyChanged(nameof(MsgTabIndex));
+        OnPropertyChanged(nameof(SigTab));
+        OnPropertyChanged(nameof(SigTabIndex));
+        OnPropertyChanged(nameof(DetailsTab));
+        OnPropertyChanged(nameof(TreeExpandedMessageId));
     }
 
-    private static TreeItemViewModel? FindNode(IEnumerable<TreeItemViewModel> nodes, object? payload)
+    public void SelectMessage(uint id, bool keepSignal = false, string? signalName = null)
     {
-        if (payload == null)
-            return null;
+        var msg = Document.FindMessage(id);
+        if (msg is null)
+            return;
+        _selectedMessageId = msg.Id;
+        if (!string.IsNullOrEmpty(signalName) && msg.Signals.Any(s => s.Name == signalName))
+            _selectedSignalName = signalName;
+        else if (!keepSignal || !msg.Signals.Any(s => s.Name == _selectedSignalName))
+            _selectedSignalName = msg.Signals.FirstOrDefault()?.Name;
+        _detailsTab = msg.Signals.Count > 0 ? DetailsTab.Signal : DetailsTab.Message;
 
-        foreach (var node in nodes)
+        OnPropertyChanged(nameof(SelectedMessageId));
+        OnPropertyChanged(nameof(SelectedSignalName));
+        OnPropertyChanged(nameof(SelectedMessage));
+        OnPropertyChanged(nameof(SelectedSignal));
+        OnPropertyChanged(nameof(DetailsTab));
+        OnPropertyChanged(nameof(CanDuplicateMessage));
+        RebuildTree();
+        RaiseCenterDerived();
+        RaiseSelectedRowProperties();
+        NotifyDialogs(MutationKind.Selection);
+    }
+
+    public void SelectSignal(DbcMessage msg, DbcSignal sig)
+    {
+        if (msg is null || sig is null)
+            return;
+        var same = ReferenceEquals(SelectedMessage, msg) && ReferenceEquals(SelectedSignal, sig);
+        if (same)
+            return;
+        _selectedMessageId = msg.Id;
+        _selectedSignalName = sig.Name;
+        _detailsTab = DetailsTab.Signal;
+        OnPropertyChanged(nameof(SelectedMessageId));
+        OnPropertyChanged(nameof(SelectedSignalName));
+        OnPropertyChanged(nameof(SelectedMessage));
+        OnPropertyChanged(nameof(SelectedSignal));
+        OnPropertyChanged(nameof(DetailsTab));
+        OnPropertyChanged(nameof(CanDuplicateMessage));
+        RebuildTree();
+        RaiseCenterDerived();
+        RaiseSelectedRowProperties();
+        NotifyDialogs(MutationKind.Selection);
+    }
+
+    private void RebuildCenterRows()
+    {
+        _syncingSelection = true;
+        try
         {
-            if (ReferenceEquals(node.Payload, payload))
-                return node;
+            var q = _findQuery;
+            MessageRows.Clear();
+            SignalRows.Clear();
+            NodeRows.Clear();
+            EnvRows.Clear();
+            GroupRows.Clear();
+            ValueTableCards.Clear();
+            AttrDefRows.Clear();
 
-            var match = FindNode(node.Children, payload);
-            if (match != null)
-                return match;
+            CenterIsEmpty = false;
+            CenterEmptyText = string.Empty;
+
+            switch (Category)
+            {
+                case AppCategory.Messages:
+                {
+                    foreach (var msg in DbcModelHelper.VisibleMessages(Document).Where(m => DbcModelHelper.MatchesMessageQuery(m, q)))
+                        MessageRows.Add(new MessageRowViewModel(this, msg));
+                    if (MessageRows.Count == 0)
+                    {
+                        CenterIsEmpty = true;
+                        CenterEmptyText = "No messages match the current filter. Use Edit ▸ New Message... to create one.";
+                    }
+                    break;
+                }
+                case AppCategory.MessageSignals:
+                {
+                    var msg = SelectedMessage;
+                    if (msg is not null)
+                    {
+                        var groups = BuildSignalGroupLookup(Document);
+                        foreach (var sig in msg.Signals.Where(s => DbcModelHelper.MatchesSignalQuery(msg, s, q)))
+                            SignalRows.Add(new SignalRowViewModel(this, msg, sig, SignalGroupNames(groups, msg, sig)));
+                        if (SignalRows.Count == 0)
+                        {
+                            CenterIsEmpty = true;
+                            CenterEmptyText = msg.Signals.Count > 0
+                                ? "No signals match the current filter."
+                                : "No signals in this message. Right-click here to create one.";
+                        }
+                    }
+                    break;
+                }
+                case AppCategory.Signals:
+                {
+                    var groups = BuildSignalGroupLookup(Document);
+                    foreach (var msg in DbcModelHelper.VisibleMessages(Document))
+                    {
+                        foreach (var sig in msg.Signals.Where(s => DbcModelHelper.MatchesSignalQuery(msg, s, q)))
+                            SignalRows.Add(new SignalRowViewModel(this, msg, sig, SignalGroupNames(groups, msg, sig)));
+                    }
+                    if (SignalRows.Count == 0)
+                    {
+                        CenterIsEmpty = true;
+                        CenterEmptyText = string.IsNullOrWhiteSpace(q)
+                            ? "No signals defined in this database."
+                            : "No signals match the current filter.";
+                    }
+                    break;
+                }
+                case AppCategory.Nodes:
+                {
+                    var index = 0;
+                    foreach (var node in Document.Nodes.Where(n => DbcModelHelper.MatchesQuery(new[] { n.Name, n.Comment }, q)))
+                        NodeRows.Add(new NodeRowViewModel(this, node, Document.Nodes.IndexOf(node)));
+                    if (NodeRows.Count == 0)
+                    {
+                        CenterIsEmpty = true;
+                        CenterEmptyText = "No network nodes match the current filter.";
+                    }
+                    break;
+                }
+                case AppCategory.Env:
+                {
+                    foreach (var env in Document.EnvironmentVariables.Where(e => DbcModelHelper.MatchesQuery(new[]
+                             {
+                                 e.Name, e.Comment, e.Unit, FindService.EnvironmentAccessCode(e.Access),
+                                 FindService.EnvironmentAccessText(e.Access)
+                             }, q)))
+                    {
+                        EnvRows.Add(new EnvRowViewModel(this, env));
+                    }
+
+                    if (EnvRows.Count == 0)
+                    {
+                        CenterIsEmpty = true;
+                        CenterEmptyText = "No environment variables match the current filter. Use “New Environment Variable” to add one.";
+                    }
+                    break;
+                }
+                case AppCategory.Groups:
+                {
+                    foreach (var group in Document.SignalGroups.Where(g =>
+                                 DbcModelHelper.MatchesQuery(new[] { g.Name }.Concat(g.Signals), q)))
+                        GroupRows.Add(new GroupRowViewModel(this, group));
+                    if (GroupRows.Count == 0)
+                    {
+                        CenterIsEmpty = true;
+                        CenterEmptyText = "No signal groups match the current filter. Use “New Signal Group” to add one.";
+                    }
+                    break;
+                }
+                case AppCategory.ValueTables:
+                {
+                    foreach (var table in Document.ValueTables.Where(t =>
+                                 DbcModelHelper.MatchesQuery(
+                                     new[] { t.Name }
+                                         .Concat(t.Values.Select(v => v.Value))
+                                         .Concat(t.Values.Select(v => v.Key.ToString(CultureInfo.InvariantCulture))),
+                                     q)))
+                        ValueTableCards.Add(new ValueTableCardViewModel(this, table));
+                    if (ValueTableCards.Count == 0)
+                    {
+                        CenterIsEmpty = true;
+                        CenterEmptyText = "No value tables match the current filter. Use “New Value Table” to define one.";
+                    }
+                    break;
+                }
+                case AppCategory.AttrDefs:
+                {
+                    foreach (var def in Document.AttributeDefinitions.Where(d =>
+                                 DbcModelHelper.MatchesQuery(new[]
+                                 {
+                                     d.Name, DbcAttributeHelper.ObjectTypeToken(d.ObjectType),
+                                     DbcAttributeHelper.ValueTypeToken(d.ValueType)
+                                 }.Concat(d.EnumValues), q)))
+                        AttrDefRows.Add(new AttrDefRowViewModel(this, def));
+                    if (AttrDefRows.Count == 0)
+                    {
+                        CenterIsEmpty = true;
+                        CenterEmptyText = "No attribute definitions match the current filter.";
+                    }
+                    break;
+                }
+            }
         }
-
-        return null;
-    }
-
-    private void ConfigureViews()
-    {
-        if (Document == null)
-            return;
-
-        var messageView = CollectionViewSource.GetDefaultView(Document.Messages);
-        messageView.Filter = item => item is MessageViewModel message && MatchesMessage(message);
-        messageView.Refresh();
-
-        var signalView = CollectionViewSource.GetDefaultView(Document.AllSignals);
-        signalView.Filter = item => item is SignalViewModel signal && MatchesSignal(signal);
-        signalView.Refresh();
-
-        OnPropertyChanged(nameof(MessageFilterSummary));
-        OnPropertyChanged(nameof(SignalFilterSummary));
-        OnPropertyChanged(nameof(ContextCountText));
-    }
-
-    private void RefreshMessageView()
-    {
-        if (Document == null)
-            return;
-
-        var view = CollectionViewSource.GetDefaultView(Document.Messages);
-        view.Filter = item => item is MessageViewModel message && MatchesMessage(message);
-        view.Refresh();
-    }
-
-    private void RefreshSignalView()
-    {
-        if (Document == null)
-            return;
-
-        var view = CollectionViewSource.GetDefaultView(Document.AllSignals);
-        view.Filter = item => item is SignalViewModel signal && MatchesSignal(signal);
-        view.Refresh();
-    }
-
-    private bool MatchesMessage(MessageViewModel message)
-    {
-        if (string.IsNullOrWhiteSpace(MessageFilter))
-            return true;
-
-        var filter = MessageFilter.Trim();
-        return Contains(message.Name, filter)
-               || Contains(message.IdHex, filter)
-               || Contains(message.IdDecimal, filter)
-               || Contains(message.Sender, filter)
-               || Contains(message.Comment, filter);
-    }
-
-    private bool MatchesSignal(SignalViewModel signal)
-    {
-        if (string.IsNullOrWhiteSpace(SignalFilter))
-            return true;
-
-        var filter = SignalFilter.Trim();
-        return Contains(signal.Name, filter)
-               || Contains(signal.MessageName, filter)
-               || Contains(signal.MessageIdHex, filter)
-               || Contains(signal.Unit, filter)
-               || Contains(signal.Comment, filter);
-    }
-
-    private static bool Contains(string? value, string filter) =>
-        !string.IsNullOrEmpty(value) && value.Contains(filter, StringComparison.OrdinalIgnoreCase);
-
-    private static int GetViewCount(System.Collections.IEnumerable? source)
-    {
-        if (source == null)
-            return 0;
-
-        var view = CollectionViewSource.GetDefaultView(source);
-        return view.Cast<object>().Count();
-    }
-
-    private void UpdateStatus()
-    {
-        if (Document == null)
+        finally
         {
-            StatusText = "无文档";
-            return;
+            _syncingSelection = false;
         }
 
-        StatusText =
-            $"节点 {Document.NodeCount} · 报文 {Document.MessageCount} · 信号 {Document.SignalCount} · " +
-            $"值表 {Document.ValueTableCount} · 环境变量 {Document.EnvironmentCount} · " +
-            $"属性定义 {Document.AttributeDefinitionCount} · 信号组 {Document.SignalGroupCount}";
+        RaiseCenterDerived();
+        RaiseSelectedRowProperties();
     }
 
-    private void RaiseStatistics()
+    private void RebuildTree()
     {
-        OnPropertyChanged(nameof(NodeCount));
-        OnPropertyChanged(nameof(MessageCount));
-        OnPropertyChanged(nameof(SignalCount));
-        OnPropertyChanged(nameof(ValueTableCount));
-        OnPropertyChanged(nameof(EnvironmentCount));
-        OnPropertyChanged(nameof(AttributeDefinitionCount));
-        OnPropertyChanged(nameof(SignalGroupCount));
-        OnPropertyChanged(nameof(DocumentSubtitle));
+        TreeRows.Clear();
+        var doc = Document;
+        var rootCaret = new TreeRowViewModel
+        {
+            Label = "Network",
+            CountText = NetworkBitrateText,
+            IconKey = "network",
+            IconBrush = UiBrushes.CategoryTint("red"),
+            Indent = new Thickness(4, 0, 0, 0),
+            HasCaret = true,
+            IsExpanded = RootExpanded,
+            Kind = TreeRowKind.NetworkRoot,
+            Category = AppCategory.Messages,
+            SectionKey = "root",
+            CaretCommand = new RelayCommand(() => ToggleTreeSection("root")),
+            Tooltip = "Network"
+        };
+        TreeRows.Add(rootCaret);
+        if (!RootExpanded)
+            return;
+
+        AddCategoryTreeRow(AppCategory.Nodes, "Network nodes", "node", "amber", doc.Nodes.Count, NodesExpanded);
+        if (NodesExpanded)
+        {
+            foreach (var node in doc.Nodes)
+            {
+                var tx = DbcModelHelper.NodeTxCount(doc, node.Name);
+                TreeRows.Add(new TreeRowViewModel
+                {
+                    Label = node.Name,
+                    Meta = tx > 0 ? $"Tx {tx}" : string.Empty,
+                    IconKey = "node",
+                    IconBrush = UiBrushes.IconGray,
+                    Indent = new Thickness(46, 0, 0, 0),
+                    Kind = TreeRowKind.SectionLeaf,
+                    Category = AppCategory.Nodes,
+                    Tooltip = $"{node.Name}{(tx > 0 ? $" - Tx {tx}" : string.Empty)}"
+                });
+            }
+        }
+
+        AddCategoryTreeRow(AppCategory.Messages, "Messages", "message", "blue", VisibleMessageCount, MessagesExpanded);
+        if (MessagesExpanded)
+        {
+            var messages = DbcModelHelper.VisibleMessages(doc).ToList();
+            if (messages.Count == 0)
+            {
+                TreeRows.Add(new TreeRowViewModel
+                {
+                    Label = "(no messages)",
+                    Indent = new Thickness(34, 0, 0, 0),
+                    Kind = TreeRowKind.SectionLeaf,
+                    Category = AppCategory.Messages,
+                    Tooltip = "(no messages)"
+                });
+            }
+            else
+            {
+                foreach (var msg in messages)
+                {
+                    var expanded = TreeExpandedMessageId == msg.Id;
+                    var active = Category == AppCategory.MessageSignals && SelectedMessage is not null && SelectedMessage.Id == msg.Id;
+                    TreeRows.Add(new TreeRowViewModel
+                    {
+                        Label = msg.Name,
+                        Meta = $"[{DbcInputValidator.FormatId(msg.Id)}]",
+                        IconKey = "message",
+                        IconBrush = active ? UiBrushes.AccentBlue : UiBrushes.IconBlue,
+                        Indent = new Thickness(34, 0, 0, 0),
+                        HasCaret = msg.Signals.Count > 0,
+                        IsExpanded = expanded,
+                        Kind = TreeRowKind.Message,
+                        Category = AppCategory.MessageSignals,
+                        MessageId = msg.Id,
+                        IsActive = active,
+                        CaretCommand = msg.Signals.Count > 0 ? new RelayCommand(() => ToggleTreeMessage(msg.Id)) : null,
+                        Tooltip = $"{msg.Name} [{DbcInputValidator.FormatId(msg.Id)}] - {msg.Sender}"
+                    });
+                    if (!expanded)
+                        continue;
+                    foreach (var sig in msg.Signals)
+                    {
+                        var sigActive = (Category == AppCategory.MessageSignals || Category == AppCategory.Signals)
+                                        && SelectedMessage is not null && SelectedMessage.Id == msg.Id
+                                        && SelectedSignalName == sig.Name;
+                        TreeRows.Add(new TreeRowViewModel
+                        {
+                            Label = sig.Name,
+                            Meta = $"{sig.StartBit}|{sig.Length}",
+                            IconKey = "signal",
+                            IconBrush = SuggestionSignalBrush(doc, sig),
+                            SignalBrush = SignalColorPalette.BrushOf(doc, sig),
+                            Indent = new Thickness(55, 0, 0, 0),
+                            Kind = TreeRowKind.Signal,
+                            Category = AppCategory.MessageSignals,
+                            MessageId = msg.Id,
+                            SignalName = sig.Name,
+                            IsActive = sigActive,
+                            Tooltip = $"{sig.Name} - {sig.StartBit}|{sig.Length}"
+                        });
+                    }
+                }
+            }
+        }
+
+        AddCategoryTreeRow(AppCategory.Signals, "Signals", "signal", "green", TotalSignalCount, false, expandable: false);
+
+        AddCategoryTreeRow(AppCategory.Env, "Environment variables", "env", "purple", doc.EnvironmentVariables.Count, EnvExpanded);
+        if (EnvExpanded)
+        {
+            foreach (var env in doc.EnvironmentVariables)
+            {
+                TreeRows.Add(new TreeRowViewModel
+                {
+                    Label = env.Name,
+                    Meta = env.Unit,
+                    IconKey = "env",
+                    IconBrush = UiBrushes.IconGray,
+                    Indent = new Thickness(46, 0, 0, 0),
+                    Kind = TreeRowKind.SectionLeaf,
+                    Category = AppCategory.Env,
+                    Tooltip = $"{env.Name}{(string.IsNullOrEmpty(env.Unit) ? string.Empty : " - " + env.Unit)}"
+                });
+            }
+        }
+
+        AddCategoryTreeRow(AppCategory.Groups, "Signal groups", "group", "blue", doc.SignalGroups.Count, GroupsExpanded);
+        if (GroupsExpanded)
+        {
+            foreach (var group in doc.SignalGroups)
+            {
+                TreeRows.Add(new TreeRowViewModel
+                {
+                    Label = group.Name,
+                    Meta = $"{group.Signals.Count} sig",
+                    IconKey = "group",
+                    IconBrush = UiBrushes.IconGray,
+                    Indent = new Thickness(46, 0, 0, 0),
+                    Kind = TreeRowKind.SectionLeaf,
+                    Category = AppCategory.Groups,
+                    Tooltip = $"{group.Name} - {group.Signals.Count} sig"
+                });
+            }
+        }
+
+        AddCategoryTreeRow(AppCategory.ValueTables, "Value tables", "table", "green", doc.ValueTables.Count, ValueTablesExpanded);
+        if (ValueTablesExpanded)
+        {
+            foreach (var table in doc.ValueTables)
+            {
+                TreeRows.Add(new TreeRowViewModel
+                {
+                    Label = table.Name,
+                    Meta = $"{table.Values.Count} val",
+                    IconKey = "table",
+                    IconBrush = UiBrushes.IconGray,
+                    Indent = new Thickness(46, 0, 0, 0),
+                    Kind = TreeRowKind.SectionLeaf,
+                    Category = AppCategory.ValueTables,
+                    Tooltip = $"{table.Name} - {table.Values.Count} val"
+                });
+            }
+        }
+
+        AddCategoryTreeRow(AppCategory.AttrDefs, "Attribute definitions", "attr", "amber", doc.AttributeDefinitions.Count, AttrDefsExpanded);
+        if (AttrDefsExpanded)
+        {
+            foreach (var def in doc.AttributeDefinitions)
+            {
+                var obj = DbcAttributeHelper.ObjectTypeToken(def.ObjectType);
+                TreeRows.Add(new TreeRowViewModel
+                {
+                    Label = def.Name,
+                    Meta = obj,
+                    IconKey = "attr",
+                    IconBrush = UiBrushes.IconGray,
+                    Indent = new Thickness(46, 0, 0, 0),
+                    Kind = TreeRowKind.SectionLeaf,
+                    Category = AppCategory.AttrDefs,
+                    Tooltip = $"{def.Name} - {obj}"
+                });
+            }
+        }
     }
 
-    private void ShowDiagnostics()
+    private static System.Windows.Media.Brush SuggestionSignalBrush(DbcDocument doc, DbcSignal sig) =>
+        SignalColorPalette.BrushOf(doc, sig);
+
+    private void AddCategoryTreeRow(AppCategory category, string title, string icon, string tint, int count, bool expanded, bool expandable = true)
     {
-        OutputTabIndex = 1;
-        if (_diagnostics.Count == 0)
-            AddOutput("没有解析诊断信息。");
+        var sectionKey = category switch
+        {
+            AppCategory.Nodes => "nodes",
+            AppCategory.Messages => "messages",
+            AppCategory.Env => "env",
+            AppCategory.Groups => "groups",
+            AppCategory.ValueTables => "valueTables",
+            AppCategory.AttrDefs => "attrDefs",
+            _ => null
+        };
+        TreeRows.Add(new TreeRowViewModel
+        {
+            Label = title,
+            CountText = count.ToString(CultureInfo.InvariantCulture),
+            IconKey = icon,
+            IconBrush = UiBrushes.CategoryTint(tint),
+            Indent = new Thickness(18, 0, 0, 0),
+            HasCaret = expandable,
+            IsExpanded = expanded,
+            Kind = TreeRowKind.Category,
+            Category = category,
+            IsActive = Category == category,
+            SectionKey = sectionKey,
+            CaretCommand = expandable && sectionKey is not null
+                ? new RelayCommand(() => ToggleTreeSection(sectionKey))
+                : null,
+            Tooltip = title
+        });
     }
 
-    private void ShowAbout()
+    public void ToggleTreeSection(string? key)
     {
-        MessageBox.Show(
-            "DBC Studio\nCAN 数据库（DBC）浏览与编辑工具\n\n" +
-            "支持节点、报文、信号、值表、环境变量、属性定义与信号组，" +
-            "并提供信号位布局可视化。",
-            "关于 DBC Studio",
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
+        switch (key)
+        {
+            case "root": RootExpanded = !RootExpanded; break;
+            case "nodes": NodesExpanded = !NodesExpanded; break;
+            case "messages": MessagesExpanded = !MessagesExpanded; break;
+            case "env": EnvExpanded = !EnvExpanded; break;
+            case "groups": GroupsExpanded = !GroupsExpanded; break;
+            case "valueTables": ValueTablesExpanded = !ValueTablesExpanded; break;
+            case "attrDefs": AttrDefsExpanded = !AttrDefsExpanded; break;
+            default: return;
+        }
+
+        RebuildTree();
+        OnPropertyChanged(nameof(TreeRows));
     }
 
-    private void AddOutput(string message)
+    public void ToggleTreeMessage(uint id)
     {
-        OutputLog.Add($"[{DateTime.Now:HH:mm:ss}] {message}");
-        while (OutputLog.Count > 500)
-            OutputLog.RemoveAt(0);
+        TreeExpandedMessageId = TreeExpandedMessageId == id ? null : id;
+        RebuildTree();
     }
 
-    private string BuildDiagnosticsText()
+    public void ActivateTreeRow(TreeRowViewModel row, bool doubleClick)
     {
-        const int maxLines = 60;
-        var lines = _diagnostics.Take(maxLines).Select(item => item.ToString()).ToList();
-        if (_diagnostics.Count > maxLines)
-            lines.Add($"... 共 {_diagnostics.Count} 条，仅显示前 {maxLines} 条。");
-        return string.Join(Environment.NewLine, lines);
+        if (RetryDoubleClick(row, doubleClick))
+            return;
     }
 
-    private static Brush CreateBrush(string color)
+    private bool RetryDoubleClick(TreeRowViewModel row, bool doubleClick)
     {
-        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
-        brush.Freeze();
-        return brush;
+        switch (row.Kind)
+        {
+            case TreeRowKind.NetworkRoot:
+            case TreeRowKind.Category:
+            case TreeRowKind.SectionLeaf:
+                if (!doubleClick)
+                    Category = row.Kind == TreeRowKind.NetworkRoot ? AppCategory.Messages : row.Category;
+                return true;
+            case TreeRowKind.Message:
+            {
+                var msg = Document.FindMessage(row.MessageId);
+                if (msg is null)
+                    return true;
+                if (doubleClick)
+                {
+                    SelectMessage(msg.Id, keepSignal: true);
+                    Category = AppCategory.MessageSignals;
+                    MsgTab = MessageTab.Definition;
+                    OpenMessageDialog(msg);
+                }
+                else
+                {
+                    SelectMessage(msg.Id, keepSignal: false);
+                    Category = AppCategory.MessageSignals;
+                }
+                return true;
+            }
+            case TreeRowKind.Signal:
+            {
+                var msg = Document.FindMessage(row.MessageId);
+                var sig = msg?.FindSignal(row.SignalName ?? string.Empty);
+                if (msg is null || sig is null)
+                    return true;
+                if (doubleClick)
+                {
+                    SelectSignal(msg, sig);
+                    Category = AppCategory.MessageSignals;
+                    SigTab = SignalTab.Signal;
+                    OpenSignalDialog(msg, sig);
+                }
+                else
+                {
+                    SelectSignal(msg, sig);
+                    Category = AppCategory.MessageSignals;
+                }
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static Dictionary<uint, Dictionary<string, List<string>>> BuildSignalGroupLookup(DbcDocument doc)
+    {
+        var lookup = new Dictionary<uint, Dictionary<string, List<string>>>();
+        foreach (var group in doc.SignalGroups)
+        {
+            if (!lookup.TryGetValue(group.MessageId, out var bySig))
+                lookup[group.MessageId] = bySig = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            foreach (var name in group.Signals)
+            {
+                if (!bySig.TryGetValue(name, out var list))
+                    bySig[name] = list = new List<string>();
+                list.Add(group.Name);
+            }
+        }
+
+        return lookup;
+    }
+
+    private static IReadOnlyList<string> SignalGroupNames(
+        Dictionary<uint, Dictionary<string, List<string>>> lookup,
+        DbcMessage msg,
+        DbcSignal sig)
+    {
+        if (lookup.TryGetValue(msg.Id, out var bySig) && bySig.TryGetValue(sig.Name, out var names))
+            return names;
+        return Array.Empty<string>();
+    }
+
+    private void ResetLogs(string actionLabel)
+    {
+        Log.Clear();
+        AddLog("System", $"{actionLabel}: {FileName} (DBC {Document.Version})");
+        AddLog("Database", DocumentSummaryLine);
+        var summary = ConsistencyChecker.Summarize(Issues);
+        var level = summary.Errors > 0 ? "error" : summary.Warnings > 0 ? "warning" : "info";
+        AddLog("Check", $"Consistency check: {summary.Errors} error(s), {summary.Warnings} warning(s).", level);
+    }
+
+    public void AddLog(string source, string text, string level = "info")
+    {
+        Log.Add(new LogEntryViewModel
+        {
+            Time = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
+            Source = source,
+            Text = text,
+            Level = level
+        });
+        while (Log.Count > 300)
+            Log.RemoveAt(0);
     }
 }

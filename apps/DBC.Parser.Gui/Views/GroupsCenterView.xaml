@@ -1,0 +1,50 @@
+<UserControl x:Class="DBC.Parser.Gui.Views.GroupsCenterView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:DBC.Parser.Gui.Control">
+    <DataGrid Style="{StaticResource DbcEditDataGridStyle}" ItemsSource="{Binding GroupRows}">
+        <DataGrid.Columns>
+            <DataGridTemplateColumn Header="Group Name" Width="150" MinWidth="150">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBox Style="{StaticResource CellInputMonoStyle}" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Message" Width="210" MinWidth="190">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <ComboBox Style="{StaticResource CellComboStyle}" ItemsSource="{Binding MessageOptions}"
+                                  DisplayMemberPath="Label" SelectedValuePath="Id"
+                                  SelectedValue="{Binding SelectedMessageId, Mode=TwoWay}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Repetitions" Width="96" MinWidth="84">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBox Style="{StaticResource CellInputMonoStyle}" Text="{Binding RepetitionsText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Signals (comma separated)" Width="*" MinWidth="260">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBox Style="{StaticResource CellInputMonoStyle}" Text="{Binding SignalsText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                 controls:UiAssist.Placeholder="Signal1, Signal2" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="" Width="34" MinWidth="34">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource PropBtnDangerStyle}" Command="{Binding RemoveCommand}" ToolTip="Delete signal group" HorizontalAlignment="Center">
+                            <controls:IconView IconKey="trash" Width="13" Height="13"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Button>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+        </DataGrid.Columns>
+    </DataGrid>
+</UserControl>

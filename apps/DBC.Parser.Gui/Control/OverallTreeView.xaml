@@ -1,0 +1,60 @@
+<UserControl x:Class="DBC.Parser.Gui.Control.OverallTreeView"
+             x:Name="Root"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:DBC.Parser.Gui.Control">
+    <Border Style="{StaticResource PanelBorderStyle}">
+        <DockPanel LastChildFill="True">
+            <Border DockPanel.Dock="Top" Style="{StaticResource PanelHeaderStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <controls:IconView Grid.Column="0"
+                                      IconKey="overview"
+                                      Width="16"
+                                      Height="16"
+                                      Foreground="{StaticResource AccentBrush}"
+                                      VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Overall View" Style="{StaticResource PanelTitleStyle}" />
+                        <Border Style="{StaticResource PanelBadgeStyle}" Margin="8,0,0,0">
+                            <TextBlock Text="{Binding LeftHeaderBadge}" Style="{StaticResource PanelBadgeTextStyle}" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border DockPanel.Dock="Top" Style="{StaticResource OvToolbarStyle}">
+                <controls:SearchBox x:Name="Search"
+                                    Placeholder="搜索对象… 回车查看全部结果"
+                                    Text="{Binding FindQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    Submitted="Search_OnSubmitted" />
+            </Border>
+
+            <Border DockPanel.Dock="Bottom" Style="{StaticResource PanelFooterStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{Binding FooterLeft}" Style="{StaticResource PanelFooterTextStyle}" />
+                    <TextBlock Grid.Column="1" Text="{Binding FooterRight}" Style="{StaticResource PanelFooterTextStyle}" />
+                </Grid>
+            </Border>
+
+            <Border Background="{StaticResource WhiteBrush}" ClipToBounds="True">
+                <ScrollViewer Style="{StaticResource ThinScrollViewerStyle}"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="RowsHost"
+                                  ItemsSource="{Binding TreeRows}"
+                                  ItemTemplate="{StaticResource TreeRowTemplate}"
+                                  PreviewMouseLeftButtonDown="RowsHost_OnPreviewMouseLeftButtonDown"
+                                  Margin="7,4,7,10" />
+                </ScrollViewer>
+            </Border>
+        </DockPanel>
+    </Border>
+</UserControl>

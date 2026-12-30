@@ -1,0 +1,89 @@
+<UserControl x:Class="DBC.Parser.Gui.Views.EnvCenterView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:DBC.Parser.Gui.Control">
+    <DataGrid Style="{StaticResource DbcEditDataGridStyle}" ItemsSource="{Binding EnvRows}">
+        <DataGrid.Columns>
+            <DataGridTemplateColumn Header="Name" Width="118" MinWidth="118">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBox Style="{StaticResource CellInputMonoStyle}" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Type" Width="86" MinWidth="82">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <ComboBox Style="{StaticResource CellComboStyle}" ItemsSource="{Binding TypeChoices}"
+                                  DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding Type, Mode=TwoWay}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Min" Width="60" MinWidth="56">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBox Style="{StaticResource CellInputMonoStyle}" Text="{Binding MinText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Max" Width="60" MinWidth="56">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBox Style="{StaticResource CellInputMonoStyle}" Text="{Binding MaxText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Unit" Width="58" MinWidth="52">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBox Style="{StaticResource CellInputStyle}" Text="{Binding Unit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 controls:UiAssist.Placeholder="unit" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Initial" Width="60" MinWidth="56">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBox Style="{StaticResource CellInputMonoStyle}" Text="{Binding InitialText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Access" Width="108" MinWidth="100">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <ComboBox Style="{StaticResource CellComboStyle}" ItemsSource="{Binding AccessChoices}"
+                                  DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding Access, Mode=TwoWay}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Access Nodes" Width="170" MinWidth="140">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBox Style="{StaticResource CellInputStyle}" Text="{Binding AccessNodesText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                 controls:UiAssist.Placeholder="Node1, Node2" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Comment" Width="*" MinWidth="160">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBox Style="{StaticResource CellInputStyle}" Text="{Binding Comment, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 controls:UiAssist.Placeholder="Description..." />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="" Width="32" MinWidth="32">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource PropBtnDangerStyle}" Command="{Binding RemoveCommand}" ToolTip="Delete environment variable" HorizontalAlignment="Center">
+                            <controls:IconView IconKey="trash" Width="13" Height="13"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Button>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+        </DataGrid.Columns>
+    </DataGrid>
+</UserControl>

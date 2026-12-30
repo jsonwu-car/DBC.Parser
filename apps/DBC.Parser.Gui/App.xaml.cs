@@ -11,9 +11,7 @@ public partial class App : Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
     }
 
-    private static void OnDispatcherUnhandledException(
-        object sender,
-        DispatcherUnhandledExceptionEventArgs e)
+    private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         var logPath = Path.Combine(AppContext.BaseDirectory, "gui-error.log");
         try
@@ -26,7 +24,7 @@ public partial class App : Application
 
         MessageBox.Show(
             $"{e.Exception.Message}{Environment.NewLine}{Environment.NewLine}详细信息已写入:{Environment.NewLine}{logPath}",
-            "DBC 编辑器错误",
+            "DbcStudio 错误",
             MessageBoxButton.OK,
             MessageBoxImage.Error);
         e.Handled = true;

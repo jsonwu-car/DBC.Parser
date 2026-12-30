@@ -1,0 +1,98 @@
+<UserControl x:Class="DBC.Parser.Gui.Views.SignalMessageTabView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Background="{StaticResource SoftPanelBrush}" Padding="10">
+        <ScrollViewer Style="{StaticResource ThinScrollViewerStyle}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <GroupBox Grid.Column="0" Style="{StaticResource FieldGroupStyle}" Header="Message" VerticalAlignment="Top">
+                    <Border Style="{StaticResource PropTableBorderStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="108" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Name" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                            <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding MessageName}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                            <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="ID" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding MessageIdDisplay}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                            <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Type" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                            <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding MessageTypeText}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                            <Border Grid.Row="3" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="DLC" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                            <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding MessageDlcText}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                            <Border Grid.Row="4" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Sender" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                            <Border Grid.Row="4" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding MessageSender}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                            <Border Grid.Row="5" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Transmitters" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                            <Border Grid.Row="5" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding MessageTransmittersText}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                            <Border Grid.Row="6" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Cycle Time" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                            <Border Grid.Row="6" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding MessageCycleText}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                            <Border Grid.Row="7" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Send Type" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                            <Border Grid.Row="7" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding MessageSendTypeText}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                            <Border Grid.Row="8" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Signals" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                            <Border Grid.Row="8" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding MessageSignalCountText}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                            <Border Grid.Row="9" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Comment" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                            <Border Grid.Row="9" Grid.Column="1" Style="{StaticResource PropValueCellStyle}">
+                                <TextBlock Text="{Binding MessageCommentText}" Style="{StaticResource PropMetaTextStyle}" ToolTip="{Binding MessageCommentText}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                </GroupBox>
+                <GroupBox Grid.Column="2" Style="{StaticResource FieldGroupStyle}" Header="Signal Placement in Message" VerticalAlignment="Top">
+                    <StackPanel>
+                        <Border Style="{StaticResource PropTableBorderStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="126" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Startbit" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                                <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding BlockStartBitText}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                                <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Length" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                                <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding BlockLengthText}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                                <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Byte Order" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                                <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding BlockByteOrderText}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                                <Border Grid.Row="3" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Bit Positions" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                                <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource PropValueCellStyle}">
+                                    <TextBlock Text="{Binding BitPositionsText}" Style="{StaticResource PropMetaTextStyle}" ToolTip="{Binding BitPositionsText}" />
+                                </Border>
+                                <Border Grid.Row="4" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Bit Range" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                                <Border Grid.Row="4" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding BitRangeText}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                                <Border Grid.Row="5" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Message Occupancy" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                                <Border Grid.Row="5" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding OccupancyText}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                                <Border Grid.Row="6" Grid.Column="0" Style="{StaticResource PropLabelCellStyle}"><TextBlock Text="Layout Status" Style="{StaticResource PropLabelTextStyle}" /></Border>
+                                <Border Grid.Row="6" Grid.Column="1" Style="{StaticResource PropValueCellStyle}"><TextBlock Text="{Binding LayoutStatusText}" Style="{StaticResource PropMetaTextStyle}" /></Border>
+                            </Grid>
+                        </Border>
+                        <TextBlock Text="This tab is a read-only overview of the owning message. Use the Message editor (double-click the message) to change message properties or open its Layout tab."
+                                   Style="{StaticResource FormTipStyle}" />
+                    </StackPanel>
+                </GroupBox>
+            </Grid>
+        </ScrollViewer>
+    </Border>
+</UserControl>
