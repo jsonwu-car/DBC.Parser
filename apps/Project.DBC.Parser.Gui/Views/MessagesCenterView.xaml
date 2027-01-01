@@ -1,0 +1,99 @@
+<UserControl x:Class="Project.DBC.Parser.Gui.Views.MessagesCenterView"
+             x:Name="Root"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Project.DBC.Parser.Gui.Controls"
+             xmlns:conv="clr-namespace:Project.DBC.Parser.Gui.Data.Converters">
+    <UserControl.Resources>
+        <conv:BindingProxy x:Key="Proxy" Data="{Binding}" />
+    </UserControl.Resources>
+    <DataGrid Style="{StaticResource DbcDataGridStyle}"
+              ItemsSource="{Binding MessageRows}"
+              SelectedItem="{Binding SelectedMessageRow, Mode=TwoWay}"
+              MouseDoubleClick="Grid_OnMouseDoubleClick">
+        <DataGrid.Columns>
+            <DataGridTemplateColumn Header="Name" Width="176">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <controls:IconView IconKey="message" Width="14" Height="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Name}" Style="{StaticResource CellTextStyle}" Margin="7,0,0,0" />
+                        </StackPanel>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="ID" Width="78" HeaderStyle="{StaticResource DbcColumnHeaderStyle}">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding IdHex}" Style="{StaticResource CellMonoTextStyle}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="ID-Format" Width="78">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding FrameTypeText}" Style="{StaticResource CellTextStyle}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="DLC" Width="48" HeaderStyle="{StaticResource DbcCenterHeaderStyle}">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding DlcText}" Style="{StaticResource CellMonoTextStyle}" HorizontalAlignment="Center" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Transmission Mode" Width="124">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding SendTypeText}" Style="{StaticResource CellTextStyle}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Cycle Time [ms]" Width="104" HeaderStyle="{StaticResource DbcRightHeaderStyle}">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding CycleText}" Style="{StaticResource CellMonoTextStyle}" TextAlignment="Right" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Sender" Width="104">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Sender}" Style="{StaticResource CellTextStyle}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Signals" Width="62" HeaderStyle="{StaticResource DbcCenterHeaderStyle}">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding SignalCountText}" Style="{StaticResource CellMonoTextStyle}" HorizontalAlignment="Center" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Frame Format" Width="100"
+                                    Visibility="{Binding Data.ShowFrameFormatColumn, Source={StaticResource Proxy}, Converter={StaticResource BoolToVisibilityConverter}}">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding FrameFormatText}" Style="{StaticResource CellTextStyle}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="BRS" Width="48" HeaderStyle="{StaticResource DbcCenterHeaderStyle}"
+                                    Visibility="{Binding Data.ShowBrsColumn, Source={StaticResource Proxy}, Converter={StaticResource BoolToVisibilityConverter}}">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding BrsText}" Style="{StaticResource CellMonoTextStyle}" HorizontalAlignment="Center" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Comment" Width="*" MinWidth="110">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding CommentText}" Style="{StaticResource CellTextStyle}" ToolTip="{Binding CommentTooltip}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+        </DataGrid.Columns>
+    </DataGrid>
+</UserControl>

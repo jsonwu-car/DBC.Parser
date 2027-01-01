@@ -1,0 +1,11 @@
+global using Project.Comm;
+global using Project.DBC.Parser.Gui.Comm.Behaviors;
+global using Project.DBC.Parser.Gui.Controls;
+global using Project.DBC.Parser.Gui.Data;
+global using Project.DBC.Parser.Gui.Data.Converters;
+global using Project.DBC.Parser.Gui.Data.Enums;
+global using Project.DBC.Parser.Gui.Data.Validation;
+global using Project.DBC.Parser.Gui.Models;
+global using Project.DBC.Parser.Gui.Services;
+global using Project.DBC.Parser.Gui.Views;
+global using Project.DBC.Parser.Gui.ViewModels;

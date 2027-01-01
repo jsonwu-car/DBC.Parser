@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Project.DBC.Parser.Gui</AssemblyName>
+    <RootNamespace>Project.DBC.Parser.Gui</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Comms\Project.Comm\Project.Comm.csproj" />
+    <ProjectReference Include="..\..\src\Project.DBC.Parser\Project.DBC.Parser.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Data\desktop-dbc.dbc" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,86 @@
+<UserControl x:Class="Project.DBC.Parser.Gui.Views.ConsistencyDialogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Project.DBC.Parser.Gui.Controls">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="44" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border Grid.Row="0" Background="White" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="0,0,0,1" Padding="12,0">
+            <Grid>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Style="{StaticResource BadgeBorderStyle}" Background="{Binding ErrorBadgeBackground}" BorderBrush="{Binding ErrorBadgeBorder}">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="6" Height="6" Fill="{Binding ErrorBadgeForeground}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                            <TextBlock Text="{Binding ErrorBadgeText}" Foreground="{Binding ErrorBadgeForeground}" Style="{StaticResource BadgeTextStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource BadgeBorderStyle}" Background="{Binding WarningBadgeBackground}" BorderBrush="{Binding WarningBadgeBorder}" Margin="6,0,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="6" Height="6" Fill="{Binding WarningBadgeForeground}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                            <TextBlock Text="{Binding WarningBadgeText}" Foreground="{Binding WarningBadgeForeground}" Style="{StaticResource BadgeTextStyle}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <TextBlock Text="{Binding HintText}" FontSize="10.5" Foreground="{StaticResource SubtleBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+        <Border Grid.Row="1" Background="{StaticResource SoftPanelBrush}" Padding="14">
+            <Grid>
+                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True" Background="White"
+                        Visibility="{Binding HasIssues, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <DataGrid x:Name="IssuesGrid" Style="{StaticResource DbcDataGridStyle}" ItemsSource="{Binding Rows}"
+                              RowHeight="28" MouseLeftButtonUp="IssuesGrid_OnMouseLeftButtonUp">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Severity" Width="110">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{Binding SeverityBackground}" BorderBrush="{Binding SeverityBorder}" BorderThickness="1"
+                                                CornerRadius="5" Padding="6,3" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <controls:IconView IconKey="{Binding SeverityIconKey}" Width="12" Height="12" Foreground="{Binding SeverityForeground}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding SeverityText}" Foreground="{Binding SeverityForeground}" FontSize="10" FontWeight="SemiBold" Margin="4,0,0,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Code" Width="160">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Code}" Style="{StaticResource CellMonoTextStyle}" FontSize="10.5" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Object" Width="210">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding ObjectText}" Style="{StaticResource CellTextStyle}" ToolTip="{Binding ObjectTooltip}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Description" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding MessageText}" Style="{StaticResource CellTextStyle}" ToolTip="{Binding MessageTooltip}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Border>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding IsClean, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Border Width="28" Height="28" CornerRadius="14" Background="{StaticResource GreenBgBrush}" BorderBrush="{StaticResource GreenBorderBrush}" BorderThickness="1">
+                            <controls:IconView IconKey="check" Width="14" Height="14" Foreground="#16A34A" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="No inconsistencies found." FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource GreenDarkBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding CleanText}" FontSize="10" Foreground="{StaticResource SubtleBrush}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="440" Margin="0,6,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,47 @@
+<UserControl x:Class="Project.DBC.Parser.Gui.Views.MessageCommentTabView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:behaviors="clr-namespace:Project.DBC.Parser.Gui.Comm.Behaviors"
+             xmlns:controls="clr-namespace:Project.DBC.Parser.Gui.Controls">
+    <Border Background="{StaticResource SoftPanelBrush}" Padding="10">
+        <StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <GroupBox Grid.Column="0" Style="{StaticResource FieldGroupStyle}" Header="Message Comment (CM_ BO_)">
+                    <StackPanel>
+                        <TextBox Style="{StaticResource TextAreaStyle}" Height="112" Text="{Binding MessageComment, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 behaviors:UiAssist.Placeholder="Describe purpose, trigger condition, timing and receivers of this message..." />
+                        <Border Style="{StaticResource CodePreviewBorderStyle}">
+                            <TextBlock Text="{Binding MessageCommentCode}" Style="{StaticResource CodePreviewTextStyle}" />
+                        </Border>
+                    </StackPanel>
+                </GroupBox>
+                <GroupBox Grid.Column="2" Style="{StaticResource FieldGroupStyle}" Header="{Binding SignalCommentHeader}">
+                    <Grid>
+                        <StackPanel Visibility="{Binding HasSelectedSignal, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <TextBox Style="{StaticResource TextAreaStyle}" Height="112" Text="{Binding SignalComment, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     behaviors:UiAssist.Placeholder="Describe physical meaning, unit, scaling and special values of this signal..." />
+                            <Border Style="{StaticResource CodePreviewBorderStyle}">
+                                <TextBlock Text="{Binding SignalCommentCode}" Style="{StaticResource CodePreviewTextStyle}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="No signal selected in this message." Style="{StaticResource EmptyNoteStyle}" Padding="20"
+                                   Visibility="{Binding HasSelectedSignal, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                    </Grid>
+                </GroupBox>
+            </Grid>
+            <GroupBox Style="{StaticResource FieldGroupStyle}" Header="DBC Comment Statements" Margin="0,10,0,0">
+                <StackPanel>
+                    <Border Style="{StaticResource CodePreviewBorderStyle}" Margin="0">
+                        <TextBlock Text="{Binding CombinedCommentCode}" Style="{StaticResource CodePreviewTextStyle}" />
+                    </Border>
+                    <TextBlock Text="Comments are stored as DBC CM_ statements. Multi-line comments are exported inside the quoted string." Style="{StaticResource FormTipStyle}" />
+                </StackPanel>
+            </GroupBox>
+        </StackPanel>
+    </Border>
+</UserControl>

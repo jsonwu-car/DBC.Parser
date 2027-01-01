@@ -1,0 +1,76 @@
+<UserControl x:Class="Project.DBC.Parser.Gui.Views.NodesCenterView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:behaviors="clr-namespace:Project.DBC.Parser.Gui.Comm.Behaviors"
+             xmlns:controls="clr-namespace:Project.DBC.Parser.Gui.Controls">
+    <DataGrid Style="{StaticResource DbcEditDataGridStyle}"
+              ItemsSource="{Binding NodeRows}"
+              HorizontalScrollBarVisibility="Auto">
+        <DataGrid.Columns>
+            <DataGridTemplateColumn Header="Name" Width="150" MinWidth="150">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBox Style="{StaticResource CellInputMonoStyle}" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Comment" Width="210" MinWidth="210">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBox Style="{StaticResource CellInputStyle}" Text="{Binding Comment, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 behaviors:UiAssist.Placeholder="Node comment..." />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Tx Messages" Width="*" MinWidth="180">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <Grid VerticalAlignment="Center">
+                            <ItemsControl ItemsSource="{Binding TxMessages}"
+                                          Visibility="{Binding HasTxMessages, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource ChipBlueBorderStyle}" ToolTip="{Binding Tooltip}" Margin="0,1,4,1">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource ChipBlueTextStyle}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="—" Style="{StaticResource CellMutedTextStyle}"
+                                       Visibility="{Binding NoTxMessages, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        </Grid>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Tx Count" Width="74" MinWidth="74" HeaderStyle="{StaticResource DbcCenterHeaderStyle}">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding TxCountText}" Style="{StaticResource CellMonoTextStyle}" HorizontalAlignment="Center" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Rx Signals" Width="84" MinWidth="84" HeaderStyle="{StaticResource DbcCenterHeaderStyle}">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding RxCountText}" Style="{StaticResource CellMonoTextStyle}" HorizontalAlignment="Center" />
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="" Width="38" MinWidth="38">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource PropBtnDangerStyle}" Click="RemoveButton_OnClick" ToolTip="Delete node" HorizontalAlignment="Center">
+                            <controls:IconView IconKey="trash" Width="13" Height="13"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Button>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+        </DataGrid.Columns>
+    </DataGrid>
+</UserControl>

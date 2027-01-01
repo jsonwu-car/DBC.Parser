@@ -1,0 +1,31 @@
+<UserControl x:Class="Project.DBC.Parser.Gui.Views.SignalDialogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Project.DBC.Parser.Gui.Views">
+    <TabControl x:Name="Tabs" Style="{StaticResource PaneTabControlStyle}" SelectedIndex="{Binding TabIndex, Mode=OneWay}" SelectionChanged="Tabs_OnSelectionChanged">
+        <TabItem>
+            <TabItem.Header><TextBlock Text="Signal" /></TabItem.Header>
+            <views:SignalDefinitionTabView />
+        </TabItem>
+        <TabItem>
+            <TabItem.Header><TextBlock Text="Message" /></TabItem.Header>
+            <views:SignalMessageTabView />
+        </TabItem>
+        <TabItem>
+            <TabItem.Header><TextBlock Text="Receivers" /></TabItem.Header>
+            <views:SignalReceiversTabView />
+        </TabItem>
+        <TabItem>
+            <TabItem.Header><TextBlock Text="ValueDescriptions" /></TabItem.Header>
+            <views:SignalValueDescriptionsTabView />
+        </TabItem>
+        <TabItem>
+            <TabItem.Header><TextBlock Text="Attributes" /></TabItem.Header>
+            <views:SignalAttributesTabView />
+        </TabItem>
+        <TabItem>
+            <TabItem.Header><TextBlock Text="Comment" /></TabItem.Header>
+            <views:SignalCommentTabView />
+        </TabItem>
+    </TabControl>
+</UserControl>
