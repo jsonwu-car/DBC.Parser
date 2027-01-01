@@ -1,9 +1,7 @@
 using System.Text;
-using Project.DBC.Parser;
-using Project.DBC.Parser.Building;
-using Project.DBC.Parser.Model;
-using Project.DBC.Parser.Parsing;
-using Project.DBC.Parser.Validation;
+using Project.DBC.Parser.Comm;
+using Project.DBC.Parser.Models;
+using Project.DBC.Parser.Services;
 
 Console.OutputEncoding = Encoding.UTF8;
 

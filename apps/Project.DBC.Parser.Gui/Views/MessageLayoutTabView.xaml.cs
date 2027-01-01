@@ -4,7 +4,6 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using Project.DBC.Parser.Gui.ViewModels.Dialogs;
-using Project.DBC.Parser.Model;
 
 namespace Project.DBC.Parser.Gui.Views;
 

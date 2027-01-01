@@ -1,7 +1,5 @@
 using System.IO;
 using System.Reflection;
-using Project.DBC.Parser.Model;
-using Project.DBC.Parser.Parsing;
 
 namespace Project.DBC.Parser.Gui.Services;
 

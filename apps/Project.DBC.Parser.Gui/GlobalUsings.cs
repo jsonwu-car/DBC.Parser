@@ -1,3 +1,7 @@
+global using Project.DBC.Parser.Comm;
+global using Project.DBC.Parser.Interface;
+global using Project.DBC.Parser.Models;
+global using Project.DBC.Parser.Services;
 global using Project.Comm;
 global using Project.DBC.Parser.Gui.Comm.Behaviors;
 global using Project.DBC.Parser.Gui.Controls;

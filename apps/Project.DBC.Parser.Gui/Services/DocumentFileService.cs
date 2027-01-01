@@ -1,9 +1,6 @@
 using System.IO;
 using System.Text;
 using Project.DBC.Parser.Gui.Data.Validation;
-using Project.DBC.Parser.Model;
-using Project.DBC.Parser.Parsing;
-using Project.DBC.Parser.Writing;
 
 namespace Project.DBC.Parser.Gui.Services;
 

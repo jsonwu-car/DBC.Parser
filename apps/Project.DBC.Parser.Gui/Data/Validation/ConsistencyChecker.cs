@@ -1,5 +1,4 @@
 using Project.DBC.Parser.Gui.Data.Enums;
-using Project.DBC.Parser.Model;
 
 namespace Project.DBC.Parser.Gui.Data.Validation;
 

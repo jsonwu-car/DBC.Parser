@@ -4,8 +4,6 @@ using System.Windows.Media;
 using Project.DBC.Parser.Gui.Data;
 using Project.DBC.Parser.Gui.Data.Enums;
 using Project.DBC.Parser.Gui.Data.Validation;
-using Project.DBC.Parser.Model;
-using Project.DBC.Parser.Parsing;
 
 namespace Project.DBC.Parser.Gui.ViewModels.Dialogs;
 

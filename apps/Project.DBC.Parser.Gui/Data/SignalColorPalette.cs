@@ -1,5 +1,4 @@
 using System.Windows.Media;
-using Project.DBC.Parser.Model;
 
 namespace Project.DBC.Parser.Gui.Data;
 

@@ -5,7 +5,6 @@ using Project.DBC.Parser.Gui.Data.Validation;
 using Project.DBC.Parser.Gui.Models;
 using Project.DBC.Parser.Gui.Services;
 using Project.DBC.Parser.Gui.ViewModels;
-using Project.DBC.Parser.Model;
 using Microsoft.Win32;
 
 namespace Project.DBC.Parser.Gui.Views;
